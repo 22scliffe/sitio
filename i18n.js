@@ -1,3 +1,4 @@
+/* © 2026 Sitio. All rights reserved. Not open source: see LICENSE. */
 // Sitio: Spanish translation. The app is written in English; when Spanish is chosen, every screen is
 // translated as it is drawn: exact phrases first, then patterns for text with numbers or names in it.
 (function () {

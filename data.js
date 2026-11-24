@@ -1,3 +1,4 @@
+/* © 2026 Sitio. All rights reserved. Not open source: see LICENSE. */
 // Sitio – static data: categories, icons, placeholder art and sample spots.
 window.SITIO = window.SITIO || {};
 
