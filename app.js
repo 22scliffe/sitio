@@ -5,7 +5,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.6.61'; // also in version.txt: bump both
+const APP_VERSION = '0.6.62'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -193,9 +193,11 @@ function parseOH(str) {
   }
   return any ? week : null;
 }
+// Opening hours are switched off for now (hours from Google were unreliable, e.g. open places shown as closed)
+const HOURS_ON = false;
 // Returns { open: bool, text } or null when unknown
 function status(p, now = new Date()) {
-  if (!db.settings.hours || !p.hours) return null;
+  if (!HOURS_ON || !db.settings.hours || !p.hours) return null;
   const day = (now.getDay() + 6) % 7, prev = (day + 6) % 7, t = now.getHours() * 60 + now.getMinutes();
   for (const [o, c] of p.hours[day] || []) {
     if (c > o ? (t >= o && t < c) : (t >= o)) return { open: true, text: 'Open · until ' + fmtMin(c) };
@@ -400,7 +402,7 @@ const dirButtons = (p) => {
 const mapDirButtons = (p, act, extra = '') => `<div class="btn-grid"><button class="big-btn primary-btn" data-act="${act}" ${extra}>${ICON.map}View on map</button><a class="big-btn sec-btn" href="${db.settings.dirApp === 'apple' ? aLink(p) : gLink(p)}" target="_blank" rel="noopener">${ICON.nav}Directions</a></div>`;
 const hoursLine = (p) => {
   const s = status(p);
-  if (!db.settings.hours) return '';
+  if (!HOURS_ON || !db.settings.hours) return '';
   if (!s) return `<button class="link-btn muted" data-act="hours" data-id="${p.id}" style="font-weight:700;font-size:13px">+ Add opening hours</button>`;
   return `<div class="hours ${s.open ? '' : 'closed'}"><span class="dot"></span>${esc(s.text)}</div>`;
 };
@@ -871,7 +873,7 @@ function settingsPage() {
     <div class="settings card">
       ${row('Quick tour', 'See how Sitio works', 'tourreplay')}
       ${auth ? row('Account details', 'username, photo, email', 'profile') : row('Log in or create account', '', 'openauth')}
-      ${tog('Opening hours', 'Greys out closed spots on the map', 'hours')}
+      ${HOURS_ON ? tog('Opening hours', 'Greys out closed spots on the map', 'hours') : ''}
       ${auth ? tog('Share memories with friends', 'Your photos at spots friends can see. Never ones in Hidden from friends', 'shareMems') : ''}
       ${tog('Dark mode', 'Turn off for a light app and map', 'darkMap')}
       ${row('Directions open in', db.settings.dirApp === 'apple' ? 'Apple Maps' : 'Google Maps', 'dirapp')}
@@ -2812,7 +2814,7 @@ async function fetchOsmHours(p) {
     if (week) { live.hours = week; live.hoursSrc = 'osm'; live.hoursAt = Date.now(); save(); render(); } else { live.hoursTry = Date.now(); save(); }
   } catch (e) { /* offline or blocked: try again later */ }
 }
-function refreshHours() { const due = Date.now() - 14 * 864e5, retry = Date.now() - 3 * 864e5; db.places.filter(p => p.hoursSrc !== 'manual' && ((p.hoursSrc === 'osm' && p.hours && (p.hoursAt || 0) < due) || (!p.hours && (p.hoursTry || 0) < retry))).slice(0, 10).forEach((p, i) => setTimeout(() => fetchOsmHours(p), i * 1500)); }
+function refreshHours() { if (!HOURS_ON) return; const due = Date.now() - 14 * 864e5, retry = Date.now() - 3 * 864e5; db.places.filter(p => p.hoursSrc !== 'manual' && ((p.hoursSrc === 'osm' && p.hours && (p.hoursAt || 0) < due) || (!p.hours && (p.hoursTry || 0) < retry))).slice(0, 10).forEach((p, i) => setTimeout(() => fetchOsmHours(p), i * 1500)); }
 
 // Google place search (only when a Google key is set). Only the place ID and coordinates are kept.
 let gToken = null, gTimer = null;
