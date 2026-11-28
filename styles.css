@@ -1190,3 +1190,29 @@ body.light { --glass-bg: rgba(255,255,255,0.45); --glass: blur(9px) saturate(170
 .tabbar button.on .on-only { display: inline; }
 .tabbar button.on .off-only { display: none; }
 .tabbar .cut { fill: var(--bg); }
+
+/* All recaps: Stacks / Calendar switch and the calendar (0.6.64) */
+.rc-seg { display: flex; margin: 2px 0 12px; padding: 3px; border-radius: 14px; background: rgba(var(--fg),.07); }
+.rc-seg button { flex: 1; height: 36px; border: 0; border-radius: 11px; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--text-2); }
+.rc-seg button.on { background: rgba(var(--fg),.14); color: var(--text); }
+.rcal-lock { margin: 14px 0 4px; padding: 13px; border-radius: 18px; border: 1px dashed rgba(var(--fg),.2); background: rgba(var(--fg),.04); text-align: center; font-weight: 800; font-size: 14px; color: var(--text-2); }
+.rcal-lock b { display: block; margin-top: 3px; font-size: 13px; color: var(--gold); }
+.rcal-mo { text-align: center; font-size: 17px; font-weight: 800; margin: 22px 0 10px; }
+.rcal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 8px; justify-items: center; align-items: center; }
+.rcal-wk { margin-bottom: 8px; }
+.rcal-wk span { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.rcal-d { position: relative; width: 42px; height: 42px; border-radius: 21px; display: flex; align-items: center; justify-content: center; font-size: 14.5px; font-weight: 800; color: var(--text-2); }
+button.rcal-d { border: 0; padding: 0; font: inherit; font-size: 14.5px; font-weight: 800; background: linear-gradient(150deg, #3A3A42, #22222A); color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.85); overflow: visible; }
+.rcal-d img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.rcal-d.on span { position: relative; text-shadow: 0 1px 4px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); }
+.rcal-d i { position: absolute; top: -5px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--text); color: var(--bg); font-style: normal; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.rcd-sheet { max-height: 80%; overflow-y: auto; z-index: 41; }
+.rcd-day { font-size: 12.5px; font-weight: 800; letter-spacing: .6px; color: var(--gold); margin-top: 4px; }
+.rcd-n { font-size: 22px; font-weight: 800; margin: 2px 0 8px; }
+.rcd-row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid rgba(var(--fg),.07); background: none; font: inherit; color: var(--text); text-align: left; }
+.rcd-row:last-child { border-bottom: 0; }
+.rcd-th { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 14px; overflow: hidden; background: rgba(var(--fg),.07); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.rcd-th img { width: 100%; height: 100%; object-fit: cover; }
+.rcd-row b { display: block; font-size: 16px; }
+.rcd-row small { display: block; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.rcd-row em { display: block; font-style: normal; font-size: 12.5px; font-weight: 800; color: #7FD8C6; margin-top: 1px; }

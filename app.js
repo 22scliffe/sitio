@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.6.63'; // also in version.txt: bump both
+const APP_VERSION = '0.6.64'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -1047,6 +1047,7 @@ async function loadTagged() {
   try { ui.untags = await sbFetch('/rest/v1/rpc/sitio_my_untags', { method: 'POST', body: '{}' }, true) || []; } catch (e) { ui.untags = ui.untags || []; }
 }
 try { ui.tagged = JSON.parse(localStorage.getItem('sitio.tagged')) || null; } catch (e) { }
+try { ui.rcView = localStorage.getItem('sitio.rcView') || 'stacks'; } catch (e) { }
 // Who you tagged in a memory, minus anyone who untagged themselves
 const memWith = m => (m.with || []).filter(id => !(ui.untags || []).some(u => u.mid === m.id && u.uid === id));
 const withText = ids => { const n = ids.map(id => firstOf(id, 'a friend')); return n.length <= 2 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
@@ -1157,10 +1158,11 @@ function recapsPage() {
   const byYear = {}; list.forEach(p => { (byYear[p.y] = byYear[p.y] || []).push(p); });
   return `<div class="page" style="z-index:15">
     <div class="page-head" style="justify-content:flex-start;gap:10px"><button class="round sec-btn" style="width:44px;height:44px;flex:none" data-act="closepage" aria-label="Back">${ICON.back}</button><h1 class="page-title" style="font-size:28px">All recaps</h1></div>
+    <div class="rc-seg" role="tablist"><button class="${ui.rcView === 'cal' ? '' : 'on'}" data-act="rcview" data-v="stacks" role="tab">Stacks</button><button class="${ui.rcView === 'cal' ? 'on' : ''}" data-act="rcview" data-v="cal" role="tab">Calendar</button></div>
     <div class="row-btns" style="position:relative;flex-wrap:nowrap"><button class="pill sec-btn ${ui.rcMenu === 'y' ? 'active' : ''}" data-act="rcmenu" data-v="y">${esc(f.y || 'All years')}${ICON.chevDown}</button><button class="pill sec-btn ${ui.rcMenu === 'loc' ? 'active' : ''}" data-act="rcmenu" data-v="loc">${esc(locName)}${ICON.chevDown}</button>
       ${ui.rcMenu === 'y' ? `<div class="menu rc-menu" role="menu">${opt('y', '', 'All years')}${years.map(y => opt('y', String(y), String(y))).join('')}</div>` : ''}
       ${ui.rcMenu === 'loc' ? `<div class="menu rc-menu" role="menu" style="left:auto;right:0">${opt('loc', '', 'All places')}${countries.length ? `<div class="sep"></div><div class="menu-head">Countries</div>${countries.map(([cc, n]) => opt('loc', 'cc:' + cc, n)).join('')}` : ''}${withMem.length ? `<div class="sep"></div><div class="menu-head">Cities</div>${withMem.map(c => opt('loc', 'city:' + c.id, c.name)).join('')}` : ''}</div>` : ''}</div>
-    ${recapGrid(f, years)}
+    ${ui.rcView === 'cal' ? recapCal(f, years) : recapGrid(f, years)}
   </div>`;
 }
 // All recaps as photo stacks: the year on top, then each two months; ones still to come are greyed with a countdown
@@ -1182,6 +1184,36 @@ function recapGrid(f, years) {
     if (!pers.length && !showYr) return '';
     return `${ys.length > 1 ? `<div class="section-label" style="margin:22px 0 0">${y}</div>` : ''}${showYr ? `<div class="gx-top">${recapStack(yr, f.loc, true)}</div>` : ''}<div class="gx-grid">${pers.map(p => recapStack(p, f.loc)).join('')}</div>`;
   }).join('') || `<div class="empty card" style="border-radius:20px;margin-top:12px">No recaps here yet.</div>`;
+}
+// All recaps as a calendar: released months only, each day with a memory is a photo bubble
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function recapCal(f, years) {
+  const now = new Date(), ys = f.y ? [+f.y] : years;
+  if (!ys.length) return `<div class="empty card" style="border-radius:20px;margin-top:12px">No recaps yet.<br>Add photo memories to your spots and every two months you’ll get a recap.</div>`;
+  const cur = recapPer(now.getFullYear(), Math.floor(now.getMonth() / 2));
+  let h = '';
+  if (releaseAt(cur) > +now && (!f.y || +f.y === cur.y)) h += `<div class="rcal-lock">🔒 ${esc(cur.label.replace(' / ', ' & '))}<b>Unlocks with your recap ${esc(inDays(releaseAt(cur)))}</b></div>`;
+  const wk = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(LOC(), { weekday: 'short' }).replace('.', ''));
+  ys.forEach(y => { for (let mo = 11; mo >= 0; mo--) {
+    const per = recapPer(y, Math.floor(mo / 2)); if (releaseAt(per) > +now) continue;
+    const items = recapItems({ start: new Date(y, mo, 1).getTime(), end: new Date(y, mo + 1, 1).getTime() }, f.loc); if (!items.length) continue;
+    const byDay = {}; items.forEach(x => { const d = new Date(x.m.at).getDate(); (byDay[d] = byDay[d] || []).push(x); });
+    const first = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate();
+    let g = ''; for (let i = 0; i < first; i++) g += '<span></span>';
+    for (let d = 1; d <= n; d++) { const list = byDay[d]; const u = list && list.map(x => memUrl(x.m)).find(Boolean);
+      g += list ? `<button class="rcal-d on" data-act="rcday" data-y="${y}" data-mo="${mo}" data-d="${d}" aria-label="${esc(plural(list.length, 'memory', 'memories'))}">${u ? `<img src="${u}" alt="" loading="lazy">` : ''}<span>${d}</span>${list.length > 1 ? `<i>${list.length}</i>` : ''}</button>` : `<span class="rcal-d">${d}</span>`; }
+    const name = new Date(y, mo, 1).toLocaleDateString(LOC(), { month: 'long', year: 'numeric' });
+    h += `<div class="rcal-mo">${esc(name.charAt(0).toUpperCase() + name.slice(1))}</div><div class="rcal-grid rcal-wk">${wk.map(w => `<span>${esc(w)}</span>`).join('')}</div><div class="rcal-grid">${g}</div>`;
+  } });
+  return h || `<div class="empty card" style="border-radius:20px;margin-top:12px">No recaps here yet.</div>`;
+}
+function rcDaySheet(d) {
+  const start = new Date(d.y, d.mo, d.d).getTime(), items = recapItems({ start, end: start + 864e5 }, d.loc);
+  const title = new Date(start).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const row = (x, i) => { const u = memUrl(x.m), c = x.p._cityName || (cityOf(x.p) || {}).name || '', time = new Date(x.m.at).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
+    const w = x.owner ? `from ${firstOf(x.owner, x.from)}` : (memWith(x.m).length ? 'with ' + withText(memWith(x.m)) : '');
+    return `<button class="rcd-row" ${x.owner ? (u ? `data-act="frphoto" data-src="${esc(u)}"` : '') : `data-act="rcdopen" data-id="${esc(x.p.id)}" data-m="${esc(x.m.id)}"`}><span class="rcd-th">${u ? `<img src="${u}" alt="">` : '📸'}</span><span><b>${esc(x.p.name)}</b><small>${esc([c, time].filter(Boolean).join(' · '))}</small>${w ? `<em>👥 ${esc(w)}</em>` : ''}</span></button>`; };
+  return `<div class="dialog-scrim" data-act="closedialog"></div><div class="sheet rcd-sheet" role="dialog" aria-label="${esc(title)}" data-swipeclose="closedialog"><div class="grab"></div><button class="round sec-btn sheet-x right" data-act="closedialog" aria-label="Close">${ICON.close}</button><div class="rcd-day">${esc(title.toUpperCase())}</div><div class="rcd-n">${esc(plural(items.length, 'memory', 'memories'))}</div>${items.map(row).join('')}</div>`;
 }
 function showLevelUp(i, demo) {
   const d = { type: 'levelup', i, demo }; ui.dialog = d; render();
@@ -1554,6 +1586,7 @@ function dialogView() {
       <button class="big-btn primary-btn" style="width:100%;margin-top:14px" data-act="addfriend">${ICON.plus}Add a friend</button>`}
       <button class="big-btn sec-btn" style="width:100%;margin-top:8px" data-act="shareother" data-id="${esc(p.id)}">${ICON.share}Other apps</button></div>`;
   }
+  if (d.type === 'rcday') return rcDaySheet(d);
   if (d.type === 'frphoto') return d.letter ? `<div class="dialog-scrim zoom-scrim" data-act="closedialog" style="background:rgba(0,0,0,.92)"></div><div class="zoom-img zoom-letter" data-act="closedialog">${esc(d.letter)}</div>` : `<div class="dialog-scrim zoom-scrim" data-act="closedialog" style="background:rgba(0,0,0,.92)"></div><img class="zoom-img" src="${esc(d.src)}" alt="" data-act="closedialog" style="position:fixed;inset:0;margin:auto;z-index:61;${d.round ? 'width:min(78vw,340px);height:min(78vw,340px);border-radius:50%;object-fit:cover' : 'max-width:100%;max-height:100%;object-fit:contain'}">`;
   if (d.type === 'adminrmpfp') return `<div class="dialog-scrim" data-act="closedialog"></div><div class="dialog" role="alertdialog" aria-labelledby="dlg-t"><h3 id="dlg-t">Remove their profile photo?</h3><p>It disappears for everyone straight away and they go back to their letter. They can add a new photo later. Use this for inappropriate photos.</p><div class="btn-grid"><button class="big-btn sec-btn" data-act="closedialog">Cancel</button><button class="big-btn coral-btn" data-act="adminrmpfpgo">Remove</button></div></div>`;
   if (d.type === 'memsnotice') {
@@ -2409,7 +2442,7 @@ function render() {
   }, { passive: false });
   document.addEventListener('touchend', () => {
     if (!on || axis !== 'y') { on = false; return; } on = false;
-    if (dy > 90) { const v = view(); set(window.innerHeight, true); if (v) { v.style.opacity = '0'; v.previousElementSibling.style.opacity = '0'; } setTimeout(() => { if (ui.dialog && ui.dialog.type === 'memory') { ui.dialog = null; render(); } }, 200); }
+    if (dy > 90) { const v = view(); set(window.innerHeight, true); if (v) { v.style.opacity = '0'; v.previousElementSibling.style.opacity = '0'; } setTimeout(() => { if (ui.dialog && ui.dialog.type === 'memory') { ui.dialog = ui.dialog.back || null; render(); } }, 200); }
     else set(0, true);
   });
 })();
@@ -2956,7 +2989,7 @@ uiEl.addEventListener('click', e => {
     case 'savetry': openPrice(p, { mode: 'totry' }); return;
     case 'del': ui.dialog = { type: 'confirm', place: p }; break;
     case 'confirmdel': delPlace(ui.dialog.place); return;
-    case 'closedialog': if (ui.dialog && ui.dialog.type === 'frphoto') { zoomPhoto(false); return; } if (t.tagName === 'A') { setTimeout(() => { ui.dialog = null; render(); }, 50); return; } ui.dialog = null; break;
+    case 'closedialog': if (ui.dialog && ui.dialog.type === 'frphoto') { zoomPhoto(false); return; } if (t.tagName === 'A') { setTimeout(() => { ui.dialog = null; render(); }, 50); return; } ui.dialog = ui.dialog && ui.dialog.type === 'memory' && ui.dialog.back ? ui.dialog.back : null; break;
     case 'dirs': if (p) window.open(db.settings.dirApp === 'apple' ? aLink(p) : gLink(p), '_blank', 'noopener'); return;
     case 'share': if (ui.dialog && ui.dialog.type === 'more') { ui.dialog = null; render(); } share(p); return;
     case 'open': ui.selected = id; ui.sheet = 'spot'; break;
@@ -3057,6 +3090,9 @@ uiEl.addEventListener('click', e => {
     case 'memtagdone': { const d = ui.dialog, q = byId(d.id); if (q) { (q.memories || []).forEach(m => { if (d.ms.includes(m.id)) { const keepUntag = (m.with || []).filter(x => !d.sel.includes(x) && !memWith(m).includes(x)); m.with = d.sel.concat(keepUntag); if (!m.with.length) delete m.with; } }); save(); toast(d.sel.length ? 'Tagged ' + withText(d.sel) : 'No one tagged', null); } ui.dialog = d.back || null; break; }
     case 'untagme': { const owner = t.dataset.owner, mid = t.dataset.m; ui.tagged = (ui.tagged || []).filter(x => !(x.owner === owner && x.mid === mid)); taggedCache = null; try { localStorage.setItem('sitio.tagged', JSON.stringify(ui.tagged)); } catch (e) { } sbFetch('/rest/v1/rpc/sitio_untag', { method: 'POST', body: JSON.stringify({ owner, mid }) }, true).catch(e => flash(friendly(e))); toast('Removed from your recaps', null); if (ui.dialog && ui.dialog.type === 'recap') ui.dialog = null; break; }
     case 'recapsoon': toast(t.dataset.v, null); return;
+    case 'rcview': ui.rcView = t.dataset.v === 'cal' ? 'cal' : 'stacks'; ui.rcMenu = null; try { localStorage.setItem('sitio.rcView', ui.rcView); } catch (e) { } break;
+    case 'rcday': ui.dialog = { type: 'rcday', y: +t.dataset.y, mo: +t.dataset.mo, d: +t.dataset.d, loc: (ui.recapF || {}).loc || '' }; break;
+    case 'rcdopen': ui.dialog = { type: 'memory', id: t.dataset.id, m: t.dataset.m, back: ui.dialog }; break;
     case 'rcmenu': ui.rcMenu = ui.rcMenu === t.dataset.v ? null : t.dataset.v; break;
     case 'rcpick': ui.recapF = ui.recapF || { y: '', loc: '' }; ui.recapF[t.dataset.k] = t.dataset.v; ui.rcMenu = null; break;
     case 'recapshow': { const y = +t.dataset.y, k = t.dataset.k, per0 = k === 'y' ? recapYear(y) : recapPer(y, +k); try { localStorage.setItem(recapKey(per0), '1'); } catch (e) { } markOnce(recapKey(per0)); ui.dialog = { type: 'recap', per: per0, loc: t.dataset.loc || '', open: false, intro: true, introAt: Date.now() }; break; }

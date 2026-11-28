@@ -364,6 +364,9 @@
   );
   Object.assign(ES, { 'Add your photos': 'Añade tus fotos' });
   Object.assign(ES, { 'Add friends': 'Añadir amigos', 'Search friends': 'Buscar amigos' });
+  Object.assign(ES, { 'Stacks': 'Pilas', 'Calendar': 'Calendario' });
+  P.unshift([/^Unlocks with your recap (today|tomorrow|in (\d+) days)$/, (m, a, d) => 'Se desbloquea con tu resumen ' + (a === 'today' ? 'hoy' : a === 'tomorrow' ? 'mañana' : 'en ' + d + ' días')],
+    [/^🔒 (\w+) & (\w+)$/, (m, a, b) => '🔒 ' + months(a) + ' y ' + months(b)], [/^from (.+)$/, (m, a) => 'de ' + a]);
   let tr;
   tr = function (s) {
     if (!s) return s;
