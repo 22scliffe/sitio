@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.2'; // also in version.txt: bump both
+const APP_VERSION = '0.7.3'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -618,7 +618,7 @@ function memoryStrip(p) {
   const add = `<label class="ms-add ${ms.length ? '' : 'first'}"><span class="ms-cam">📸</span><b>${ms.length ? 'Add another' : (p.status === 'totry' ? 'Went? Add a memory' : 'Add a memory')}</b><span>${ms.length ? 'Photo of you here' : 'A photo of you here, saved with the date'}</span>${input}</label>`;
   const cov = coverOf(p);
   const tiles = ms.concat(old).map(m => { const u = photoUrl(m.id); return `<button class="ms-item" data-act="memview" data-id="${p.id}" data-m="${m.id}">${m.id === cov && ms.length > 1 ? '<span class="ms-cov">Thumbnail</span>' : ''}${u ? `<img src="${u}" alt="">` : (m.cloud ? '<span class="mem-gone">Loading…</span>' : '<span class="mem-gone">On another phone</span>')}${m.at ? `<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span>` : ''}</button>`; }).join('');
-  const blank = ms.length || old.length ? '' : `<div class="ms-item ms-art">${ART[p.cat] || ART.restaurant}<span class="ms-hint">Your memories here will show who you came with and when</span></div>`;
+  const blank = '';
   return `<div class="ms-wrap"><div class="ms-head"><span>📸 Memories${ms.length ? ' · ' + ms.length : ''}</span>${ms.length ? `<span class="ms-last">Last: ${esc(new Date(ms[0].at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }))}</span>` : ''}</div><div class="ms-strip">${ms.length || old.length ? '' : add}${tiles}${blank}</div></div>`;
 }
 function memoriesHtml(p) {
@@ -680,18 +680,24 @@ function spotSheet(p) {
     ? `<button class="act act-save" data-act="savetry" data-id="${p.id}">${ICON.plus}<span>Save to Spots</span></button>`
     : `<button class="act ${p.fav ? 'fav-on' : ''}" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}">${p.fav ? GOLD_STAR : ICON.star}<span>Favourite</span></button>`;
   const cov = coverOf(p), cu = cov && photoUrl(cov);
-  const hero = `<div class="sp-hero">${cu ? `<button class="sp-img" data-act="memview" data-id="${p.id}" data-m="${esc(cov)}" aria-label="Open photo"><img src="${cu}" alt=""></button>` : `<div class="sp-art">${ART[p.cat] || ART.restaurant}</div>`}<div class="grab sp-grab"></div><button class="round sp-x" data-act="closesheet" aria-label="Close">${ICON.close}</button><h2 class="big-name sp-name">${esc(p.name)}</h2></div>`;
-  return `<div class="sheet ${isTry ? '' : 'sp-sheet'}" role="dialog" aria-label="${esc(p.name)}">
-    ${isTry ? '<div class="grab"></div>' + tryCover(p) : hero}
+  const fromMap = ui.tab === 'home' && !ui.page;
+  const artBox = cls => `<div class="${cls} ph-tile"><span>${(ICON.cat[catsOf(p)[0]] || ICON.cat.restaurant)}</span></div>`;
+  const metaRow = `<div class="meta meta-edit">${esc(metaLine(p))}<button class="pen" data-act="editcat" data-id="${p.id}" aria-label="Change category">${ICON.pen}</button></div>`;
+  const priceRow = `<div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${p.id}" aria-label="Edit price">${ICON.pen}</button></div>`;
+  const head = fromMap
+    ? `<div class="grab"></div><div class="sp-top">${cu ? `<div class="sp-thumb" role="button" data-act="memview" data-id="${p.id}" data-m="${esc(cov)}"><img src="${cu}" alt=""></div>` : artBox('sp-thumb')}<div class="sp-tt"><h2 class="big-name">${esc(p.name)}</h2>${metaRow}${priceRow}</div></div>`
+    : `<div class="sp-hero2">${cu ? `<div class="sp-img" role="button" data-act="memview" data-id="${p.id}" data-m="${esc(cov)}"><img src="${cu}" alt=""></div>` : artBox('sp-img')}<button class="round sp-hb back" data-act="closesheet" aria-label="Back">${ICON.back}</button><button class="round sp-hb x" data-act="closesheet" aria-label="Close">${ICON.close}</button><h2 class="big-name sp-hn">${esc(p.name)}</h2></div><div class="sp-lip"></div>`;
+  return `<div class="sheet ${isTry ? '' : fromMap ? 'sp-sheet sp-map' : 'sp-sheet sp-page'}" role="dialog" aria-label="${esc(p.name)}" ${isTry ? '' : 'data-swipeclose="closesheet"'}>
+    ${isTry ? '<div class="grab"></div>' + tryCover(p) : head}
     ${isTry ? `<div class="name-row sheet-name"><h2 class="big-name">${esc(p.name)}</h2>${isTry ? '<span class="tag">TO TRY</span>' : ''}${isTry ? `<span style="margin-left:auto;flex:none;display:flex;gap:8px;align-items:center"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" style="width:40px;height:40px" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button>${more}</span>` : ''}</div>` : ''}
     ${isTry ? '' : `<div class="act-row">${first}${more}</div>`}
-    <div class="meta meta-edit">${esc(metaLine(p))}<button class="pen" data-act="editcat" data-id="${p.id}" aria-label="Change category">${ICON.pen}</button></div>
+    ${isTry || !fromMap ? metaRow : ''}
     ${p.via ? `<div class="via-line">${ICON.friends}${p.via.id && auth ? `<button class="via-btn" data-act="openfriend" data-id="${esc(p.via.id)}">via <b>${esc(firstOf(p.via.id, p.via.name))}</b>${ICON.chevRight}</button>` : `<span>via <b>${esc(p.via.name)}</b></span>`}${reportLink('Spot from ' + p.via.name + ': ' + p.name)}</div>` : ''}
     ${hoursLine(p)}
-    ${isTry ? '' : `<div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${p.id}" aria-label="Edit price">${ICON.pen}</button></div>`}
+    ${isTry || fromMap ? '' : priceRow}
     ${p.note ? `<button class="note card note-short ${ui.noteOpen === p.id ? 'open' : ''}" data-act="notetoggle" data-id="${p.id}">${esc(p.note)}</button><button class="note-priv" data-act="notepriv" data-id="${p.id}">${p.notePrivate ? ICON.lock + 'Only you can see this note · share with friends' : ICON.friends + 'Friends can see this note · make it private'}</button>` : '<div style="height:12px"></div>'}
     ${isTry ? '' : memoryStrip(p)}
-    ${tryBtns ? `<div class="btn-grid"><button class="big-btn primary-btn" data-act="savetry" data-id="${p.id}">${ICON.plus}Save to Spots</button>${hasCoords(p) ? `<button class="big-btn sec-btn" data-act="trymapone" data-id="${p.id}">${ICON.map}View on map</button>` : ''}</div>` : isTry ? dirButtons(p) : `<div class="btn-grid dir-mem">${dirButtons(p)}<label class="big-btn sec-btn mem-btn">📸 Add memory<input type="file" accept="image/*" multiple hidden data-memory="${p.id}"></label></div>`}
+    ${tryBtns ? `<div class="btn-grid"><button class="big-btn primary-btn" data-act="savetry" data-id="${p.id}">${ICON.plus}Save to Spots</button>${hasCoords(p) ? `<button class="big-btn sec-btn" data-act="trymapone" data-id="${p.id}">${ICON.map}View on map</button>` : ''}</div>` : isTry ? dirButtons(p) : `<div class="sp-bar"><div class="btn-grid dir-mem">${dirButtons(p)}<label class="big-btn sec-btn mem-btn">📸 Add memory<input type="file" accept="image/*" multiple hidden data-memory="${p.id}"></label></div></div>`}
   </div>`;
 }
 // To try places: same layout as Spots, with the place's picture where memories would be

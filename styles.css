@@ -1339,3 +1339,50 @@ body.az:not(.light) { --terra: #3D6BC4 !important; }
 body.az:not(.light) .primary-btn, body.az:not(.light) .coral-btn { background: #3D6BC4 !important; }
 body.az:not(.light) .dir-mem .mem-btn { border-color: #3D6BC4 !important; }
 body.az .you-lvl:not(.start), body.az .pf-lvl, body.az .lvl-shine { background-image: linear-gradient(100deg, #C8553D 0%, #C8553D 40%, #F2A893 50%, #C8553D 60%, #C8553D 100%) !important; }
+
+/* ===== Place pages (0.7.3) ===== */
+/* Shared: tile placeholder when a place has no photo */
+.ph-tile { background: repeating-conic-gradient(from 45deg, #D3DEEC 0 25%, #F3ECE1 0 50%) 0 0 / 22px 22px; display: flex; align-items: center; justify-content: center; }
+.ph-tile span { width: 46%; aspect-ratio: 1; max-width: 96px; border-radius: 50%; background: #FBF7F0; color: #1F4E8C; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.18); }
+.ph-tile span .icon { width: 46%; height: 46%; }
+body.az:not(.light) .ph-tile { background: repeating-conic-gradient(from 45deg, #22324D 0 25%, #1A1E27 0 50%) 0 0 / 22px 22px; }
+body.az:not(.light) .ph-tile span { background: #1F2430; color: #7FA6E6; }
+/* Pinned Directions + Add memory */
+.sp-bar { position: sticky; bottom: calc(-1 * (var(--safe-bottom) + 14px)); margin: 14px -20px 0; padding: 10px 20px calc(var(--safe-bottom) + 14px); background: linear-gradient(180deg, transparent, var(--sheet-solid, var(--bg)) 22%); z-index: 3; }
+.sp-bar .dir-mem { margin: 0; }
+.sp-sheet { padding-bottom: 0 !important; background: var(--sheet-solid, var(--bg)); }
+/* Map: a normal sheet, two thirds high, thumbnail next to the name */
+.sp-map { max-height: 66%; }
+.sp-top { display: flex; gap: 14px; align-items: center; }
+.sp-thumb { width: 88px; height: 88px; border-radius: 20px; overflow: hidden; flex: none; box-shadow: 0 4px 12px rgba(80,50,20,0.18); cursor: pointer; }
+.sp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-tt { min-width: 0; flex: 1; }
+.sp-tt .big-name { font-size: 27px; line-height: 1.08; overflow-wrap: anywhere; }
+.sp-tt .meta { margin-top: 4px; }
+.sp-tt .price-line { margin-top: 2px; }
+.sp-map .act-row { margin-top: 12px; }
+/* Spots: full-screen page, big photo with a dark shade and the name in white */
+.sp-page { top: 0; max-height: none; border-radius: 0; border-top: 0 !important; padding-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sp-hero2 { position: relative; margin: 0 -20px; height: calc(var(--safe-top) + 320px); overflow: hidden; }
+.sp-hero2 .sp-img { position: absolute; inset: 0; cursor: pointer; }
+.sp-hero2 .sp-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-hero2::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 48%, rgba(0,0,0,0.65) 100%); }
+.sp-hero2 .ph-tile::after { content: ""; }
+.sp-hb { position: absolute; top: calc(var(--safe-top) + 12px); width: 42px; height: 42px; z-index: 3; color: #FFFFFF; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.sp-hb.back { left: 16px; } .sp-hb.x { right: 16px; }
+.sp-hn { position: absolute; left: 20px; right: 20px; bottom: 34px; z-index: 2; margin: 0; color: #FFFFFF !important; font-size: 36px !important; line-height: 1.05; text-shadow: 0 2px 12px rgba(0,0,0,0.35); overflow-wrap: anywhere; }
+.sp-lip { position: relative; z-index: 2; height: 22px; margin: -22px -20px 0; border-radius: 24px 24px 0 0; background: var(--sheet-solid, var(--bg)); }
+.sp-page .act-row { margin-top: 10px; }
+/* Category picker: clear outline on the ones you picked */
+body.az .cat-grid button.on { background: rgba(31,78,140,0.10); border: 2px solid #1F4E8C; color: #1F4E8C; box-shadow: none; }
+body.az:not(.light) .cat-grid button.on { background: rgba(127,166,230,0.14); border-color: #7FA6E6; color: #DCE6F7; }
+/* Drop-a-pin marker in blue */
+body.az .pm-head { background: #1F4E8C; }
+body.az .pm-dot { box-shadow: 0 0 0 4px rgba(31,78,140,0.25); }
+body.az:not(.light) .pm-head { background: #3D6BC4; }
+.sp-page { display: flex; flex-direction: column; }
+.sp-page > * { flex-shrink: 0; }
+.sp-page .sp-bar { margin-top: auto; }
+body.az .ms-add { background: #FFFFFF !important; border: 1.5px dashed #1F4E8C !important; box-shadow: none !important; color: var(--text); }
+body.az .ms-add span { color: var(--text-2); }
+body.az:not(.light) .ms-add { background: #1A1E27 !important; border-color: #7FA6E6 !important; }
