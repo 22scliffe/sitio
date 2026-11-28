@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.18'; // also in version.txt: bump both
+const APP_VERSION = '0.7.19'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -454,12 +454,12 @@ const mapApi = (() => {
   // Two-line names: shrink the pill to the longest line so there's no empty space either side
   function fitLabels() {
     pinsEl.querySelectorAll('.pin .label').forEach(l => {
-      const t = l.querySelector('.lt'); l.style.width = ''; l.style.maxWidth = ''; if (!t || t.offsetHeight < 14) return;
+      const t = l.querySelector('.lt'); l.style.width = ''; l.style.maxWidth = ''; if (!t || t.offsetHeight < 17) return;
       // Names that would need three lines get a wider pill so they fit on two
-      if (t.scrollHeight > (parseFloat(getComputedStyle(t).lineHeight) || 13) * 2 + 2) { l.style.maxWidth = '150px'; t.style.textWrap = 'wrap'; if (t.scrollHeight > (parseFloat(getComputedStyle(t).lineHeight) || 13) * 2 + 2) return; }
+      if (t.scrollHeight > (parseFloat(getComputedStyle(t).lineHeight) || 13) * 2 + 2) { l.style.maxWidth = '185px'; t.style.textWrap = 'wrap'; if (t.scrollHeight > (parseFloat(getComputedStyle(t).lineHeight) || 13) * 2 + 2) return; }
       try { const r = document.createRange(); r.selectNodeContents(t); const top = t.getBoundingClientRect().top, lh = parseFloat(getComputedStyle(t).lineHeight) || 13; const lines = {};
         for (const b of r.getClientRects()) { const k = Math.floor((b.top - top) / lh); if (k > 1 || b.width < 1) continue; lines[k] = Math.max(lines[k] || 0, b.right) - 0; lines['l' + k] = Math.min(lines['l' + k] == null ? 1e9 : lines['l' + k], b.left); }
-        let w = 0; [0, 1].forEach(k => { if (lines[k] != null) w = Math.max(w, lines[k] - lines['l' + k]); }); if (w) l.style.width = Math.ceil(w + 20) + 'px'; } catch (e) { }
+        let w = 0; [0, 1].forEach(k => { if (lines[k] != null) w = Math.max(w, lines[k] - lines['l' + k]); }); if (w) l.style.width = Math.ceil(w + 23) + 'px'; } catch (e) { }
     });
   }
   function positionPins() {

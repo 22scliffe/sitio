@@ -1460,3 +1460,7 @@ body.az .pin .label { font-size: 8px; padding: 2px 6px; border-radius: 7px; max-
 body.az .pin .label.wide { max-width: 150px; }
 body.az .pin .lbl-star .gstar { width: 7px; height: 7px; }
 body.az .pin .label .lt { line-height: 1.2; }
+/* Map name pills: 12% smaller than the original (0.7.19) */
+body.az .pin .label { font-size: 9.7px; padding: 2.5px 7px; border-radius: 9px; max-width: 132px; }
+body.az .pin .label.wide { max-width: 185px; }
+body.az .pin .lbl-star .gstar { width: 9px; height: 9px; }
