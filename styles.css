@@ -1386,3 +1386,9 @@ body.az:not(.light) .pm-head { background: #3D6BC4; }
 body.az .ms-add { background: #FFFFFF !important; border: 1.5px dashed #1F4E8C !important; box-shadow: none !important; color: var(--text); }
 body.az .ms-add span { color: var(--text-2); }
 body.az:not(.light) .ms-add { background: #1A1E27 !important; border-color: #7FA6E6 !important; }
+/* Teal "via" and "with" text was made for the dark look: tile blue on the light one (0.7.4) */
+body.az.light .via-line, body.az.light .rcd-row em { color: #1F4E8C; }
+body.az.light .via-line b { font-weight: 800; }
+body.az.light .tagchip { background: rgba(31,78,140,0.10); border-color: rgba(31,78,140,0.45); }
+body.az:not(.light) .via-line { color: #7FA6E6; }
+body.az.light .fr-teaser .inv-n, body.az.light .fr-mapbtn svg { color: #1F4E8C; } body.az.light .g-by { color: #1F4E8C !important; }
