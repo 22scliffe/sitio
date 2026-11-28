@@ -1450,3 +1450,8 @@ body:not(.light) .upd-ov { background: rgba(18,21,28,0.55); } body:not(.light) .
 @keyframes updspin { to { transform: rotate(360deg); } }
 body.az .pin .label .lbl-star { display: inline; margin-right: 3px; }
 body.az .pin .label .lbl-star .gstar { display: inline-block; vertical-align: -1px; }
+body.az .pin .label { text-wrap: balance; }
+/* label: pill outside, two-line clamp inside (0.7.12) */
+body.az .pin .label { display: block; -webkit-line-clamp: unset; overflow: visible; text-overflow: clip; }
+body.az .pin .label .lt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; }
+body.az .pin .label.wide { max-width: 210px; }

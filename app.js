@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.10'; // also in version.txt: bump both
+const APP_VERSION = '0.7.17'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -446,9 +446,21 @@ const mapApi = (() => {
       if (p._friend) return `<div class="pin friend" data-pin="${p.id}"><button class="ring" data-act="pin" data-id="${p.id}" aria-label="${esc(p.name)}, ${esc(p._friend.ownerName || 'a friend')}’s spot"><span class="fr-pin">${esc(((p._friend.ownerName || '?')[0] || '?').toUpperCase())}</span></button><div class="label">${esc(p.name)}</div></div>`;
       return `<div class="pin ${p.status === 'totry' ? 'totry' : ''} ${closed ? 'closed' : ''} ${selected === p.id ? 'selected' : ''}" data-pin="${p.id}">
         <button class="ring" data-act="pin" data-id="${p.id}" aria-label="${esc(p.name)}${p.fav ? ', favourite' : ''}">${p.status === 'totry' && !(p.photos && p.photos.length) ? ART.totry : art(p)}</button>
-        <div class="label">${p.fav ? `<span class="lbl-star">${GOLD_STAR}</span>` : ''}${esc(p.name)}</div>${closed && selected === p.id ? `<div class="sub">${esc(st.text)}</div>` : ''}</div>`;
+        <div class="label ${p.name.length > 28 ? 'wide' : ''}"><span class="lt">${p.fav ? `<span class="lbl-star">${GOLD_STAR}</span>` : ''}${esc(p.name)}</span></div>${closed && selected === p.id ? `<div class="sub">${esc(st.text)}</div>` : ''}</div>`;
     }).join('');
+    fitLabels(); if (document.fonts && !fitLabels.fontHook) { fitLabels.fontHook = 1; document.fonts.ready.then(() => { fitLabels(); positionPins(); }); }
     positionPins();
+  }
+  // Two-line names: shrink the pill to the longest line so there's no empty space either side
+  function fitLabels() {
+    pinsEl.querySelectorAll('.pin .label').forEach(l => {
+      const t = l.querySelector('.lt'); l.style.width = ''; l.style.maxWidth = ''; if (!t || t.offsetHeight < 20) return;
+      // Names that would need three lines get a wider pill so they fit on two
+      if (t.scrollHeight > (parseFloat(getComputedStyle(t).lineHeight) || 13) * 2 + 2) { l.style.maxWidth = '210px'; t.style.textWrap = 'wrap'; if (t.scrollHeight > (parseFloat(getComputedStyle(t).lineHeight) || 13) * 2 + 2) return; }
+      try { const r = document.createRange(); r.selectNodeContents(t); const top = t.getBoundingClientRect().top, lh = parseFloat(getComputedStyle(t).lineHeight) || 13; const lines = {};
+        for (const b of r.getClientRects()) { const k = Math.floor((b.top - top) / lh); if (k > 1 || b.width < 1) continue; lines[k] = Math.max(lines[k] || 0, b.right) - 0; lines['l' + k] = Math.min(lines['l' + k] == null ? 1e9 : lines['l' + k], b.left); }
+        let w = 0; [0, 1].forEach(k => { if (lines[k] != null) w = Math.max(w, lines[k] - lines['l' + k]); }); if (w) l.style.width = Math.ceil(w + 26) + 'px'; } catch (e) { }
+    });
   }
   function positionPins() {
     if (mode === 'mock') {
