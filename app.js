@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.5'; // also in version.txt: bump both
+const APP_VERSION = '0.7.6'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -617,7 +617,7 @@ function memoryStrip(p) {
   const ms = (p.memories || []).slice().sort((a, b) => b.at - a.at);
   const old = (p.photos || []).map(id => ({ id, at: 0 }));
   const input = `<input type="file" accept="image/*" multiple hidden data-memory="${p.id}">`;
-  const add = `<label class="ms-add ${ms.length ? '' : 'first'}"><span class="ms-cam">📸</span><b>${ms.length ? 'Add another' : (p.status === 'totry' ? 'Went? Add a memory' : 'Add a memory')}</b><span>${ms.length ? 'Photo of you here' : 'A photo of you here, saved with the date'}</span>${input}</label>`;
+  const add = `<label class="ms-add ${ms.length ? '' : 'first'}"><span class="ms-cam">📸</span><span class="ms-txt"><b>${ms.length ? 'Add another' : (p.status === 'totry' ? 'Went? Add a memory' : 'Add a memory')}</b><span>${ms.length ? 'Photo of you here' : 'A photo of you here, saved with the date'}</span></span>${input}</label>`;
   const cov = coverOf(p);
   const tiles = ms.concat(old).map(m => { const u = photoUrl(m.id); return `<button class="ms-item" data-act="memview" data-id="${p.id}" data-m="${m.id}">${m.id === cov && ms.length > 1 ? '<span class="ms-cov">Thumbnail</span>' : ''}${u ? `<img src="${u}" alt="">` : (m.cloud ? '<span class="mem-gone">Loading…</span>' : '<span class="mem-gone">On another phone</span>')}${m.at ? `<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span>` : ''}</button>`; }).join('');
   const blank = '';

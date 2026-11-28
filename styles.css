@@ -1382,7 +1382,6 @@ body.az .pm-dot { box-shadow: 0 0 0 4px rgba(31,78,140,0.25); }
 body.az:not(.light) .pm-head { background: #3D6BC4; }
 .sp-page { display: flex; flex-direction: column; }
 .sp-page > * { flex-shrink: 0; }
-.sp-page .sp-bar { margin-top: auto; }
 body.az .ms-add { background: #FFFFFF !important; border: 1.5px dashed #1F4E8C !important; box-shadow: none !important; color: var(--text); }
 body.az .ms-add span { color: var(--text-2); }
 body.az:not(.light) .ms-add { background: #1A1E27 !important; border-color: #7FA6E6 !important; }
@@ -1400,3 +1399,19 @@ body.az.light .fr-teaser .inv-n, body.az.light .fr-mapbtn svg { color: #1F4E8C; 
 .ring .ph-fill span { width: 70%; box-shadow: none; }
 .hero .ph-fill { background-size: 30px 30px; }
 .hero .ph-fill span { max-width: 96px; }
+/* Tighter place pages (0.7.6) */
+.sp-sheet .act-row { min-height: 0; margin: 12px 0 2px; }
+.sp-sheet .via-line { margin: 10px 2px 0; }
+.via-line .rep-link { margin: 0 0 0 auto; display: inline; }
+.sp-sheet .note-short { margin: 10px 0 4px; }
+.sp-sheet .note-priv { margin: 4px 2px 0; }
+.sp-sheet .ms-wrap { margin: 14px 0 0; }
+.sp-sheet .ms-add.first { width: 100%; height: 64px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 16px; text-align: left; animation: none; }
+.sp-sheet .ms-add.first .ms-cam { font-size: 24px; }
+.sp-sheet .ms-add.first b { display: block; }
+.sp-sheet .ms-add.first span:last-of-type { font-size: 12px; }
+.sp-bar { margin-top: 12px; }
+.sp-page .sp-bar { margin-top: 16px; }
+.ms-txt { display: flex; flex-direction: column; gap: 2px; font-size: inherit !important; }
+.ms-txt b { font-size: 12px; } .ms-txt span { font-size: 10px; font-weight: 600; color: var(--text-2); }
+.sp-sheet .ms-add.first .ms-txt b { font-size: 14px; } .sp-sheet .ms-add.first .ms-txt span { font-size: 12px; }
