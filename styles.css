@@ -1464,3 +1464,8 @@ body.az .pin .label .lt { line-height: 1.2; }
 body.az .pin .label { font-size: 9.7px; padding: 2.5px 7px; border-radius: 9px; max-width: 132px; }
 body.az .pin .label.wide { max-width: 185px; }
 body.az .pin .lbl-star .gstar { width: 9px; height: 9px; }
+/* To try page: tile placeholder like everywhere else (0.7.20) */
+.try-cover .ph-fill { background-size: 26px 26px; }
+.try-cover .ph-fill span { max-width: 76px; width: 76px; }
+.try-cover .ms-hint { z-index: 2; }
+.try-cover .ph-fill { align-items: flex-start; padding-top: 14px; } .try-cover .ph-fill span { width: 62px; max-width: 62px; }

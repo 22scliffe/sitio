@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.19'; // also in version.txt: bump both
+const APP_VERSION = '0.7.20'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -717,7 +717,7 @@ function spotSheet(p) {
 // To try places: same layout as Spots, with the place's picture where memories would be
 function tryCover(p) {
   return `<div class="ms-wrap"><div class="ms-head"><span>📍 On your To try list</span>${p.addedAt ? `<span class="ms-last">Added ${esc(new Date(p.addedAt).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }))}</span>` : ''}</div>
-    <div class="try-cover">${ART[p.cat] || ART.restaurant}<span class="ms-hint">Been? Tap Save to Spots, then add a memory</span></div></div>`;
+    <div class="try-cover">${tileArt(p)}<span class="ms-hint">Been? Tap Save to Spots, then add a memory</span></div></div>`;
 }
 // Filters as a swipeable row: the filter button (all options, incl. cuisines), Favourites, All, then every category
 function catChips(cats, menu, favOn, favAct) {
