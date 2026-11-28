@@ -1437,3 +1437,6 @@ body.az .pin .ring .ph-fill { background: repeating-conic-gradient(from 45deg, #
 body.az .pin .ring .ph-fill span { background: #FBF7F0; color: #1F4E8C; width: 64%; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
 body.az.light .pin.totry .ring .ph-fill { background: repeating-conic-gradient(from 45deg, #E3A08F 0 25%, #F3E2D6 0 50%) 0 0 / 8px 8px; }
 body.az.light .pin.totry .ring .ph-fill span { color: var(--coral); }
+/* Long place names on the map: room for the whole name (0.7.9) */
+body.az .pin { width: 220px; }
+body.az .pin .label { max-width: 200px; box-sizing: border-box; }
