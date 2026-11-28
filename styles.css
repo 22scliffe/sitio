@@ -1284,3 +1284,34 @@ body.az .pin .ring { border-color: #FFFFFF; box-shadow: 0 4px 12px rgba(80,50,20
 body.az .you-lvl:not(.start), body.az .pf-lvl, body.az .lvl-shine { background-image: linear-gradient(100deg, var(--terra) 0%, var(--terra) 40%, #F2A893 50%, var(--terra) 60%, var(--terra) 100%); }
 /* Memory viewer and recap screens stay dark (photos look best on black) */
 body.az .mem-view, body.az .mem-view .mem-meta { color: #fff; }
+
+/* ============ Azulejo dark (0.7.1): Settings → Dark mode ============ */
+body.az:not(.light) {
+  --bg: #12151C; --text: #F3EBDD; --text-2: #A99C8C; --text-3: #8F8577; --text-soft: #E6DACA; --text-mid: #C2B5A4;
+  --muted-dot: #3A4050; --line: #2A3140; --surface: #1F2430; --surface-2: #1A1E27; --fg: 243,235,221;
+  --coral: #E0705A; --coral-soft: #E8826D; --coral-text: #F2A28F; --green: #6CC48A; --blue: #7FA6E6;
+  --gold: #E8B54A; --gold-rgb: 232,181,74; --terra: #E0705A; --tile: #7FA6E6;
+  --glass-bg: rgba(28,32,42,0.88); --glass-border: 1px solid #2A3140; --glass-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  --sheet-bg: rgba(22,26,34,0.97); --dialog-bg: rgba(28,32,42,0.98);
+  --card-bg: #1A1E27; --card-border: 1px solid #2A3140; --card-shadow: none;
+}
+body.az:not(.light) .map { background: #171B23; }
+body.az:not(.light) .sec-btn { background: #1F2430 !important; border-color: #2A3140 !important; }
+body.az:not(.light) .seg, body.az:not(.light) .rc-seg, body.az:not(.light) .search { background: #1A1E27 !important; border-color: #2A3140 !important; }
+body.az:not(.light) .seg button.on, body.az:not(.light) .rc-seg button.on { background: #2A3140 !important; color: #F3EBDD !important; box-shadow: none !important; }
+body.az:not(.light) .tabbar { background: rgba(26,30,39,0.94) !important; border-color: #2A3140 !important; }
+body.az:not(.light) .tabbar button { color: #A99C8C !important; }
+body.az:not(.light) .tabbar button.on { background: #2F5FA8 !important; color: #fff !important; }
+body.az:not(.light) .tabbar .cut { fill: #2F5FA8 !important; }
+body.az:not(.light) .page::before { background: repeating-conic-gradient(from 45deg, #3D6BB5 0 25%, transparent 0 50%) 0 0 / 18px 18px !important; opacity: .55 !important; }
+body.az:not(.light) .cat-chips .chip:not(.on) { background: #1F2430 !important; border-color: #2A3140 !important; }
+body.az:not(.light) .cat-chips .fav-chip.on { background: rgba(232,181,74,.15) !important; border-color: rgba(232,181,74,.5) !important; color: #E8B54A !important; }
+body.az:not(.light) .dir-mem .mem-btn { background: transparent !important; border-color: #E0705A !important; color: #F3EBDD !important; }
+body.az:not(.light) .note.card { background: #1A1E27 !important; }
+body.az:not(.light) .pin .ring { border-color: #F3EBDD !important; }
+body.az:not(.light) .grab { background: rgba(243,235,221,0.2) !important; }
+body.az:not(.light) .city-title span { text-shadow: 0 1px 10px rgba(0,0,0,.6) !important; }
+body.az:not(.light) .sheet { border-top-color: #2A3140 !important; box-shadow: 0 -10px 40px rgba(0,0,0,0.45) !important; }
+body.az:not(.light) .page::before { -webkit-mask: linear-gradient(180deg, #000 30%, transparent); }
+body.az:not(.light) .you-lvl:not(.start), body.az:not(.light) .pf-lvl, body.az:not(.light) .lvl-shine { background-image: linear-gradient(100deg, #E0705A 0%, #E0705A 40%, #F7B9A8 50%, #E0705A 60%, #E0705A 100%); }
+

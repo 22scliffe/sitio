@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.0'; // also in version.txt: bump both
+const APP_VERSION = '0.7.1'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -196,8 +196,8 @@ function parseOH(str) {
 }
 // Opening hours are switched off for now (hours from Google were unreliable, e.g. open places shown as closed)
 const HOURS_ON = false;
-// Azulejo look: light only until its dark version is ready
-const AZ_LIGHT_ONLY = true;
+// Azulejo look: light by default; dark is a setting (azDark)
+const AZ_LIGHT_ONLY = false;
 // Returns { open: bool, text } or null when unknown
 function status(p, now = new Date()) {
   if (!HOURS_ON || !db.settings.hours || !p.hours) return null;
@@ -486,12 +486,12 @@ const mapApi = (() => {
   }
   function redraw() { if (mode === 'mock') drawMock(); positionPins(); }
   const LIGHT = [{ elementType: 'geometry', stylers: [{ color: '#EFE7DA' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#7A6A5C' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#EFE7DA' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#F6DCC4' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#C9DBEA' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#D9E6C8' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
-  const DARK = [{ elementType: 'geometry', stylers: [{ color: '#141418' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#8A8A94' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#141418' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#24242B' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#2A2A33' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#33333C' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#182434' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#1A2620' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
+  const DARK = [{ elementType: 'geometry', stylers: [{ color: '#171B23' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#8A8A94' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#141418' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#24242B' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#2A2A33' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#33333C' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#182434' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#1A2620' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
   function initGoogle() {
     window.__sitioGmapsReady = () => {
       mode = 'google';
       const gEl = document.createElement('div'); gEl.style.cssText = 'position:absolute;inset:0'; el.appendChild(gEl);
-      gmap = new google.maps.Map(gEl, { center: haveLocation && nearCity() ? me : center, zoom: haveLocation && nearCity() ? 15 : 13, disableDefaultUI: true, keyboardShortcuts: false, clickableIcons: false, gestureHandling: 'greedy', styles: db.settings.darkMap && !AZ_LIGHT_ONLY ? DARK : LIGHT, backgroundColor: db.settings.darkMap && !AZ_LIGHT_ONLY ? '#141418' : '#EFE7DA' });
+      gmap = new google.maps.Map(gEl, { center: haveLocation && nearCity() ? me : center, zoom: haveLocation && nearCity() ? 15 : 13, disableDefaultUI: true, keyboardShortcuts: false, clickableIcons: false, gestureHandling: 'greedy', styles: db.settings.azDark ? DARK : LIGHT, backgroundColor: db.settings.azDark ? '#171B23' : '#EFE7DA' });
       overlay = new google.maps.OverlayView();
       overlay.onAdd = function () { this.getPanes().overlayMouseTarget.appendChild(pinsEl); this.getPanes().overlayMouseTarget.appendChild(meEl); pinsEl.style.pointerEvents = 'none'; };
       overlay.draw = positionPins; overlay.onRemove = () => {};
@@ -519,7 +519,7 @@ const mapApi = (() => {
     view(c, z) { center = { lat: c.lat, lng: c.lng }; if (gmap) { gmap.setCenter(center); gmap.setZoom(z); } else redraw(); },
     // Puts a place in the upper part of the screen so it stays visible above a bottom sheet
     focus(c) { const h = el.clientHeight || 844; if (gmap) { gmap.panTo(c); gmap.panBy(0, h * 0.22); } else { center = { lat: c.lat - (h * 0.22) / (110540 * k), lng: c.lng }; redraw(); } },
-    setStyle() { const dk = db.settings.darkMap && !AZ_LIGHT_ONLY; if (gmap) gmap.setOptions({ styles: dk ? DARK : LIGHT, backgroundColor: dk ? '#141418' : '#EFE7DA' }); },
+    setStyle() { const dk = !!db.settings.azDark; if (gmap) gmap.setOptions({ styles: dk ? DARK : LIGHT, backgroundColor: dk ? '#171B23' : '#EFE7DA' }); },
     get google() { return mode === 'google'; }
   };
   return api;
@@ -884,7 +884,7 @@ function settingsPage() {
       ${auth ? row('Account details', 'username, photo, email', 'profile') : row('Log in or create account', '', 'openauth')}
       ${HOURS_ON ? tog('Opening hours', 'Greys out closed spots on the map', 'hours') : ''}
       ${auth ? tog('Share memories with friends', 'Your photos at spots friends can see. Never ones in Hidden from friends', 'shareMems') : ''}
-      ${AZ_LIGHT_ONLY ? '' : tog('Dark mode', 'Turn off for a light app and map', 'darkMap')}
+      ${tog('Dark mode', 'A darker app and map, for night time', 'azDark')}
       ${row('Directions open in', db.settings.dirApp === 'apple' ? 'Apple Maps' : 'Google Maps', 'dirapp')}
       ${STANDALONE ? '' : row('Add Sitio to your home screen', '', 'openinstall')}
       ${row('Backup & import', importQ().length ? importQ().length + ' to add' : '', 'backuppage')}
@@ -2332,7 +2332,7 @@ const REDUCED_MOTION = (() => { try { return matchMedia('(prefers-reduced-motion
 let lastTabShown = null; const animStart = {};
 function render() {
   window.SITIO_LANG = db.settings.lang === 'es' ? 'es' : 'en';
-  document.body.classList.toggle('light', AZ_LIGHT_ONLY || !db.settings.darkMap); document.body.classList.toggle('az', true);
+  document.body.classList.toggle('light', !db.settings.azDark); document.body.classList.toggle('az', true);
   // Map pins
   const onlyFriends = ui.friendsLayer && !ui.world && ui.tab === 'home';
   if (ui.focusF && !(ui.sheet === 'friendspot' && ui.fspot === ui.focusF && ui.tab === 'home')) ui.focusF = null;
@@ -3031,7 +3031,7 @@ uiEl.addEventListener('click', e => {
     case 'fav': if (p) { p.fav = !p.fav; save(); lastMapKey = ''; } break;
     case 'expand': ui.expand[t.dataset.cat] = !ui.expand[t.dataset.cat]; break;
     case 'undo': if (ui.toast && ui.toast.undo) ui.toast.undo(); ui.toast = null; break;
-    case 'toggle': db.settings[t.dataset.key] = !db.settings[t.dataset.key]; save(); if (t.dataset.key === 'darkMap') mapApi.setStyle(); lastMapKey = ''; break;
+    case 'toggle': db.settings[t.dataset.key] = !db.settings[t.dataset.key]; save(); if (t.dataset.key === 'darkMap' || t.dataset.key === 'azDark') mapApi.setStyle(); lastMapKey = ''; break;
     case 'dirapp': db.settings.dirApp = db.settings.dirApp === 'apple' ? 'google' : 'apple'; save(); break;
     case 'backup': backup(); return;
     case 'clearsample': db.places = db.places.filter(x => !x.sample); db.sample = false; save(); toast('Starter spots removed', null); return;
