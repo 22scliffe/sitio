@@ -1440,3 +1440,13 @@ body.az.light .pin.totry .ring .ph-fill span { color: var(--coral); }
 /* Long place names on the map: room for the whole name (0.7.9) */
 body.az .pin { width: 220px; }
 body.az .pin .label { max-width: 200px; box-sizing: border-box; }
+/* Long names wrap onto a second line instead of being cut (0.7.10) */
+body.az .pin .label { max-width: 150px; white-space: normal; text-align: center; line-height: 1.2; padding: 3px 8px; border-radius: 10px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
+/* "Updating…" while a new version loads */
+.upd-ov { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(251,247,240,0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade .2s; }
+.upd-ov > div { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 18px; background: #FFFFFF; color: #2A211B; font-size: 15px; font-weight: 800; box-shadow: 0 10px 30px rgba(42,33,27,0.18); }
+body:not(.light) .upd-ov { background: rgba(18,21,28,0.55); } body:not(.light) .upd-ov > div { background: #1F2430; color: #F3EBDD; }
+.upd-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(31,78,140,0.25); border-top-color: #1F4E8C; animation: updspin .8s linear infinite; }
+@keyframes updspin { to { transform: rotate(360deg); } }
+body.az .pin .label .lbl-star { display: inline; margin-right: 3px; }
+body.az .pin .label .lbl-star .gstar { display: inline-block; vertical-align: -1px; }

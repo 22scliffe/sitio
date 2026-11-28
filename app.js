@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.9'; // also in version.txt: bump both
+const APP_VERSION = '0.7.10'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -3780,6 +3780,7 @@ function checkVersion() {
     let done = ''; try { done = sessionStorage.getItem('sitio.reloadedFor') || ''; } catch (e) { }
     if (done === v) return; try { sessionStorage.setItem('sitio.reloadedFor', v); } catch (e) { }
     const go = () => location.reload();
+    try { const o = document.createElement('div'); o.className = 'upd-ov'; o.innerHTML = '<div><span class="upd-spin"></span>' + (window.SITIO_LANG === 'es' ? 'Actualizando…' : 'Updating…') + '</div>'; document.body.appendChild(o); } catch (e) { }
     if (window.caches) caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sitio-')).map(k => caches.delete(k)))).then(go, go); else go(); }).catch(() => {});
 }
 setTimeout(checkVersion, 4000);
