@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.4'; // also in version.txt: bump both
+const APP_VERSION = '0.7.5'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -388,10 +388,12 @@ function coverOf(p) {
   if (p.thumb && ms.some(m => m.id === p.thumb.id)) return p.thumb.id;
   return (ms.length && ms[ms.length - 1].id) || (p.photos && p.photos[0]) || null;
 }
+// No photo yet: a soft tile pattern with the category icon
+const tileArt = (p, pin) => `<div class="ph-tile ph-fill"><span>${pin ? ICON.pin : (ICON.cat[catsOf(p)[0]] || ICON.cat[p.cat] || ICON.cat.restaurant)}</span></div>`;
 const art = (p) => {
   const id = coverOf(p);
   if (id) { const u = photoUrl(id); if (u) return `<img src="${u}" alt="">`; }
-  return ART[p.cat] || ART.restaurant;
+  return tileArt(p);
 };
 const priceHtml = (n, p) => { const c = placeCur(p); return `<span class="price"><span class="on">${c.repeat(n)}</span><span class="off">${c.repeat(3 - n)}</span></span>`; };
 const metaLine = (p, withDist = true) => [catNames(p), p.cuisine || '', p.area, ui.globe && cityOf(p) ? cityOf(p).name : '', withDist ? fmtDist(dist(p)) : ''].filter(Boolean).join(' · ');
@@ -843,7 +845,7 @@ function tryView() {
   list.sort(ui.tryNewest ? (a, b) => b.addedAt - a.addedAt : (a, b) => dist(a) - dist(b));
   list.sort((a, b) => (isNew(b) ? b.sentNew : 0) - (isNew(a) ? a.sentNew : 0));
   const rows = list.map(p => `<div class="swipe" data-swipe="${p.id}" data-try="1"><div class="acts"><div class="save">${ICON.check}Save</div><div class="del">Delete${ICON.bin}</div></div>
-    <div class="fg"><div class="thumb" data-act="showtry" data-id="${p.id}" style="width:58px;height:58px">${p.photos && p.photos.length ? art(p) : ART.totry}</div>
+    <div class="fg"><div class="thumb" data-act="showtry" data-id="${p.id}" style="width:58px;height:58px">${p.photos && p.photos.length ? art(p) : tileArt(p)}</div>
       <div class="row-main" data-act="showtry" data-id="${p.id}"><span class="row-name">${esc(p.name)}${isNew(p) && p.via ? ` <span class="new-pill">From ${esc(firstOf(p.via.id, p.via.name))}</span>` : ''}</span><span class="row-meta">${esc(metaLine(p))}</span>${p.note ? `<span class="row-note">${esc(p.note)}</span>` : ''}</div>
       <div class="mini-btns"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button><a class="round sec-btn mini" href="${db.settings.dirApp === 'apple' ? aLink(p) : gLink(p)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(p.name)}">${ICON.nav}</a><button class="round x-btn mini" data-act="del" data-id="${p.id}" aria-label="Remove ${esc(p.name)}" style="color:var(--coral-soft)">${ICON.close}</button></div></div></div>`).join('');
   return `<div class="page">
