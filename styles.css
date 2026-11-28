@@ -1415,3 +1415,17 @@ body.az.light .fr-teaser .inv-n, body.az.light .fr-mapbtn svg { color: #1F4E8C; 
 .ms-txt { display: flex; flex-direction: column; gap: 2px; font-size: inherit !important; }
 .ms-txt b { font-size: 12px; } .ms-txt span { font-size: 10px; font-weight: 600; color: var(--text-2); }
 .sp-sheet .ms-add.first .ms-txt b { font-size: 14px; } .sp-sheet .ms-add.first .ms-txt span { font-size: 12px; }
+
+/* Map pins that stand out on the light map (0.7.7) */
+body.az.light .pin .ring { width: 34px; height: 34px; border: 2.5px solid #1F4E8C; box-shadow: 0 3px 8px rgba(42,33,27,0.35); background: #1F4E8C; }
+body.az.light .pin.totry .ring { border-color: var(--coral); }
+body.az.light .pin.selected .ring { width: 50px; height: 50px; border-width: 3px; box-shadow: 0 0 0 6px rgba(31,78,140,0.22), 0 4px 12px rgba(42,33,27,0.4); }
+body.az .pin .ring .ph-fill { background: #1F4E8C; }
+body.az .pin .ring .ph-fill span { background: transparent; color: #FFFFFF; box-shadow: none; width: 72%; }
+body.az.light .pin.totry .ring .ph-fill { background: var(--coral); }
+/* Place names on a little pill so they read over roads and street names */
+body.az .pin .label { margin-top: 1px; padding: 2px 7px; border-radius: 9px; font-size: 11px; font-weight: 800; text-shadow: none; background: rgba(255,255,255,0.94); color: #2A211B; box-shadow: 0 1px 4px rgba(42,33,27,0.18); max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+body.az:not(.light) .pin .label { background: rgba(22,26,34,0.92); color: #F3EBDD; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+body.az .pin .lbl-star .gstar { width: 10px; height: 10px; }
+body.az.light .pin.friend .label { color: #1F6F61; }
+body.az.light .pin.friend .ring { border-color: #2E9C88; }

@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.6'; // also in version.txt: bump both
+const APP_VERSION = '0.7.7'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -435,7 +435,7 @@ const mapApi = (() => {
     const river = [[40.44, -3.7215], [40.425, -3.7225], [40.41, -3.7195], [40.40, -3.7150], [40.39, -3.7080]].map(q => P(q[0], q[1])).join(' ');
     s += `<polyline points="${river}" fill="none" stroke="${LT ? '#C9DBEA' : '#182434'}" stroke-width="${Math.max(8, 140 * k)}" stroke-linecap="round"/>`;
     streets.forEach(([a, b, c, d, major]) => { const [x1, y1] = proj(a, b), [x2, y2] = proj(c, d); s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${major ? (LT ? '#FFFFFF' : '#2A2A33') : (LT ? '#F8F2E8' : '#202027')}" stroke-width="${major ? 6 : 2.5}" stroke-linecap="round"/>`; });
-    labels.forEach(([t, a, b]) => { const [x, y] = proj(a, b); s += `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-family="Manrope,sans-serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="${LT ? '#9A8A7A' : '#8A8A94'}" text-anchor="middle">${t}</text>`; });
+    labels.forEach(([t, a, b]) => { const [x, y] = proj(a, b); s += `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-family="Manrope,sans-serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="${LT ? '#B8AA98' : '#8A8A94'}" text-anchor="middle">${t}</text>`; });
     svg.innerHTML = s;
   }
   let pinMap = new Map();
@@ -487,7 +487,7 @@ const mapApi = (() => {
     window.addEventListener('resize', redraw);
   }
   function redraw() { if (mode === 'mock') drawMock(); positionPins(); }
-  const LIGHT = [{ elementType: 'geometry', stylers: [{ color: '#EFE7DA' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#7A6A5C' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#EFE7DA' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#F6DCC4' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#C9DBEA' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#D9E6C8' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
+  const LIGHT = [{ elementType: 'geometry', stylers: [{ color: '#EFE7DA' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#A99A8A' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#EFE7DA' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#F6DCC4' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#C9DBEA' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#D9E6C8' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
   const DARK = [{ elementType: 'geometry', stylers: [{ color: '#171B23' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#8A8A94' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#141418' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#24242B' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#2A2A33' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#33333C' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#182434' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#1A2620' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
   function initGoogle() {
     window.__sitioGmapsReady = () => {
