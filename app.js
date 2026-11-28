@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.7'; // also in version.txt: bump both
+const APP_VERSION = '0.7.8'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -1065,7 +1065,7 @@ async function loadTagged() {
   try { ui.untags = await sbFetch('/rest/v1/rpc/sitio_my_untags', { method: 'POST', body: '{}' }, true) || []; } catch (e) { ui.untags = ui.untags || []; }
 }
 try { ui.tagged = JSON.parse(localStorage.getItem('sitio.tagged')) || null; } catch (e) { }
-try { ui.rcView = localStorage.getItem('sitio.rcView') || 'stacks'; } catch (e) { }
+ui.rcView = 'stacks';
 // Who you tagged in a memory, minus anyone who untagged themselves
 const memWith = m => (m.with || []).filter(id => !(ui.untags || []).some(u => u.mid === m.id && u.uid === id));
 const withText = ids => { const n = ids.map(id => firstOf(id, 'a friend')); return n.length <= 2 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
@@ -3128,13 +3128,13 @@ uiEl.addEventListener('click', e => {
     case 'memtagdone': { const d = ui.dialog, q = byId(d.id); if (q) { (q.memories || []).forEach(m => { if (d.ms.includes(m.id)) { const keepUntag = (m.with || []).filter(x => !d.sel.includes(x) && !memWith(m).includes(x)); m.with = d.sel.concat(keepUntag); if (!m.with.length) delete m.with; } }); save(); toast(d.sel.length ? 'Tagged ' + withText(d.sel) : 'No one tagged', null); } ui.dialog = d.back || null; break; }
     case 'untagme': { const owner = t.dataset.owner, mid = t.dataset.m; ui.tagged = (ui.tagged || []).filter(x => !(x.owner === owner && x.mid === mid)); taggedCache = null; try { localStorage.setItem('sitio.tagged', JSON.stringify(ui.tagged)); } catch (e) { } sbFetch('/rest/v1/rpc/sitio_untag', { method: 'POST', body: JSON.stringify({ owner, mid }) }, true).catch(e => flash(friendly(e))); toast('Removed from your recaps', null); if (ui.dialog && ui.dialog.type === 'recap') ui.dialog = null; break; }
     case 'recapsoon': toast(t.dataset.v, null); return;
-    case 'rcview': ui.rcView = t.dataset.v === 'cal' ? 'cal' : 'stacks'; ui.rcMenu = null; try { localStorage.setItem('sitio.rcView', ui.rcView); } catch (e) { } break;
+    case 'rcview': ui.rcView = t.dataset.v === 'cal' ? 'cal' : 'stacks'; ui.rcMenu = null; break;
     case 'rcday': ui.dialog = { type: 'dayphotos', y: +t.dataset.y, mo: +t.dataset.mo, d: +t.dataset.d, loc: (ui.recapF || {}).loc || '' }; break;
     case 'rcdopen': ui.dialog = { type: 'memory', id: t.dataset.id, m: t.dataset.m, back: ui.dialog }; break;
     case 'rcmenu': ui.rcMenu = ui.rcMenu === t.dataset.v ? null : t.dataset.v; break;
     case 'rcpick': ui.recapF = ui.recapF || { y: '', loc: '' }; ui.recapF[t.dataset.k] = t.dataset.v; ui.rcMenu = null; break;
     case 'recapshow': { const y = +t.dataset.y, k = t.dataset.k, per0 = k === 'y' ? recapYear(y) : recapPer(y, +k); try { localStorage.setItem(recapKey(per0), '1'); } catch (e) { } markOnce(recapKey(per0)); ui.dialog = { type: 'recap', per: per0, loc: t.dataset.loc || '', open: false, intro: true, introAt: Date.now() }; break; }
-    case 'allrecaps': ui.dialog = null; ui.prevPage = ui.page; ui.page = 'recaps'; ui.recapF = null; ui.rcMenu = null; break;
+    case 'allrecaps': ui.rcView = 'stacks'; ui.dialog = null; ui.prevPage = ui.page; ui.page = 'recaps'; ui.recapF = null; ui.rcMenu = null; break;
     case 'recapsend': if (ui.dialog && ui.dialog.type === 'recap') sendRecap(ui.dialog); return;
     case 'recapdemo': if (ui.dialog && ui.dialog.type === 'recap') sendRecap(ui.dialog, DEMO_RECAP); return;
     case 'pushon': ui.dialog = null; db.settings.nRecaps = true; save(); enablePush(); break;
@@ -3775,7 +3775,12 @@ let verCheckAt = 0;
 function checkVersion() {
   if (Date.now() - verCheckAt < 60000) return; verCheckAt = Date.now();
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim();
-    if (v && v !== APP_VERSION && !ui.sheet && !ui.dialog && !ui.page) location.reload(); }).catch(() => {});
+    if (!v || v === APP_VERSION || ui.sheet || ui.dialog || ui.page) return;
+    // Reload once per new version (the server can take a few minutes to hand out the new files everywhere)
+    let done = ''; try { done = sessionStorage.getItem('sitio.reloadedFor') || ''; } catch (e) { }
+    if (done === v) return; try { sessionStorage.setItem('sitio.reloadedFor', v); } catch (e) { }
+    const go = () => location.reload();
+    if (window.caches) caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sitio-')).map(k => caches.delete(k)))).then(go, go); else go(); }).catch(() => {});
 }
 setTimeout(checkVersion, 4000);
 document.addEventListener('visibilitychange', () => {

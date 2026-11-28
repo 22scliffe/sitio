@@ -1429,3 +1429,11 @@ body.az:not(.light) .pin .label { background: rgba(22,26,34,0.92); color: #F3EBD
 body.az .pin .lbl-star .gstar { width: 10px; height: 10px; }
 body.az.light .pin.friend .label { color: #1F6F61; }
 body.az.light .pin.friend .ring { border-color: #2E9C88; }
+/* Pins (0.7.8): white ring like before; places without photos keep the tile, just darker so they stand out */
+body.az.light .pin .ring { border-color: #FFFFFF; background: #FFFFFF; box-shadow: 0 3px 9px rgba(42,33,27,0.40); }
+body.az.light .pin.totry .ring { border-color: var(--coral); }
+body.az.light .pin.selected .ring { box-shadow: 0 0 0 6px rgba(255,255,255,0.55), 0 4px 12px rgba(42,33,27,0.45); }
+body.az .pin .ring .ph-fill { background: repeating-conic-gradient(from 45deg, #7F9CC4 0 25%, #D9CBB4 0 50%) 0 0 / 8px 8px; }
+body.az .pin .ring .ph-fill span { background: #FBF7F0; color: #1F4E8C; width: 64%; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+body.az.light .pin.totry .ring .ph-fill { background: repeating-conic-gradient(from 45deg, #E3A08F 0 25%, #F3E2D6 0 50%) 0 0 / 8px 8px; }
+body.az.light .pin.totry .ring .ph-fill span { color: var(--coral); }
