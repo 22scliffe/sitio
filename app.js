@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.6.65'; // also in version.txt: bump both
+const APP_VERSION = '0.7.0'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -196,6 +196,8 @@ function parseOH(str) {
 }
 // Opening hours are switched off for now (hours from Google were unreliable, e.g. open places shown as closed)
 const HOURS_ON = false;
+// Azulejo look: light only until its dark version is ready
+const AZ_LIGHT_ONLY = true;
 // Returns { open: bool, text } or null when unknown
 function status(p, now = new Date()) {
   if (!HOURS_ON || !db.settings.hours || !p.hours) return null;
@@ -424,13 +426,14 @@ const mapApi = (() => {
 
   function drawMock() {
     const P = (a, b) => proj(a, b).map(n => n.toFixed(1)).join(',');
-    let s = `<rect width="100%" height="100%" fill="#141418"/>`;
+    let s = `<rect width="100%" height="100%" fill="${document.body.classList.contains('light') ? '#EFE7DA' : '#141418'}"/>`;
     const park = [[40.4195, -3.6880], [40.4195, -3.6795], [40.4085, -3.6800], [40.4090, -3.6895]].map(q => P(q[0], q[1])).join(' ');
-    s += `<polygon points="${park}" fill="#1A2620"/>`;
+    const LT = document.body.classList.contains('light');
+    s += `<polygon points="${park}" fill="${LT ? '#D9E6C8' : '#1A2620'}"/>`;
     const river = [[40.44, -3.7215], [40.425, -3.7225], [40.41, -3.7195], [40.40, -3.7150], [40.39, -3.7080]].map(q => P(q[0], q[1])).join(' ');
-    s += `<polyline points="${river}" fill="none" stroke="#182434" stroke-width="${Math.max(8, 140 * k)}" stroke-linecap="round"/>`;
-    streets.forEach(([a, b, c, d, major]) => { const [x1, y1] = proj(a, b), [x2, y2] = proj(c, d); s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${major ? '#2A2A33' : '#202027'}" stroke-width="${major ? 6 : 2.5}" stroke-linecap="round"/>`; });
-    labels.forEach(([t, a, b]) => { const [x, y] = proj(a, b); s += `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-family="Manrope,sans-serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="#8A8A94" text-anchor="middle">${t}</text>`; });
+    s += `<polyline points="${river}" fill="none" stroke="${LT ? '#C9DBEA' : '#182434'}" stroke-width="${Math.max(8, 140 * k)}" stroke-linecap="round"/>`;
+    streets.forEach(([a, b, c, d, major]) => { const [x1, y1] = proj(a, b), [x2, y2] = proj(c, d); s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${major ? (LT ? '#FFFFFF' : '#2A2A33') : (LT ? '#F8F2E8' : '#202027')}" stroke-width="${major ? 6 : 2.5}" stroke-linecap="round"/>`; });
+    labels.forEach(([t, a, b]) => { const [x, y] = proj(a, b); s += `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-family="Manrope,sans-serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="${LT ? '#9A8A7A' : '#8A8A94'}" text-anchor="middle">${t}</text>`; });
     svg.innerHTML = s;
   }
   let pinMap = new Map();
@@ -482,13 +485,13 @@ const mapApi = (() => {
     window.addEventListener('resize', redraw);
   }
   function redraw() { if (mode === 'mock') drawMock(); positionPins(); }
-  const LIGHT = [{ elementType: 'geometry', stylers: [{ color: '#F2EFE9' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#5E5E66' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#F2EFE9' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#FCE8B2' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#AAD3E8' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#D3E8C8' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
+  const LIGHT = [{ elementType: 'geometry', stylers: [{ color: '#EFE7DA' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#7A6A5C' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#EFE7DA' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#F6DCC4' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#C9DBEA' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#D9E6C8' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
   const DARK = [{ elementType: 'geometry', stylers: [{ color: '#141418' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#8A8A94' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#141418' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#24242B' }] }, { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#2A2A33' }] }, { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#33333C' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#182434' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#1A2620' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }, { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
   function initGoogle() {
     window.__sitioGmapsReady = () => {
       mode = 'google';
       const gEl = document.createElement('div'); gEl.style.cssText = 'position:absolute;inset:0'; el.appendChild(gEl);
-      gmap = new google.maps.Map(gEl, { center: haveLocation && nearCity() ? me : center, zoom: haveLocation && nearCity() ? 15 : 13, disableDefaultUI: true, keyboardShortcuts: false, clickableIcons: false, gestureHandling: 'greedy', styles: db.settings.darkMap ? DARK : LIGHT, backgroundColor: db.settings.darkMap ? '#141418' : '#f2efe9' });
+      gmap = new google.maps.Map(gEl, { center: haveLocation && nearCity() ? me : center, zoom: haveLocation && nearCity() ? 15 : 13, disableDefaultUI: true, keyboardShortcuts: false, clickableIcons: false, gestureHandling: 'greedy', styles: db.settings.darkMap && !AZ_LIGHT_ONLY ? DARK : LIGHT, backgroundColor: db.settings.darkMap && !AZ_LIGHT_ONLY ? '#141418' : '#EFE7DA' });
       overlay = new google.maps.OverlayView();
       overlay.onAdd = function () { this.getPanes().overlayMouseTarget.appendChild(pinsEl); this.getPanes().overlayMouseTarget.appendChild(meEl); pinsEl.style.pointerEvents = 'none'; };
       overlay.draw = positionPins; overlay.onRemove = () => {};
@@ -516,7 +519,7 @@ const mapApi = (() => {
     view(c, z) { center = { lat: c.lat, lng: c.lng }; if (gmap) { gmap.setCenter(center); gmap.setZoom(z); } else redraw(); },
     // Puts a place in the upper part of the screen so it stays visible above a bottom sheet
     focus(c) { const h = el.clientHeight || 844; if (gmap) { gmap.panTo(c); gmap.panBy(0, h * 0.22); } else { center = { lat: c.lat - (h * 0.22) / (110540 * k), lng: c.lng }; redraw(); } },
-    setStyle() { if (gmap) gmap.setOptions({ styles: db.settings.darkMap ? DARK : LIGHT, backgroundColor: db.settings.darkMap ? '#141418' : '#f2efe9' }); },
+    setStyle() { const dk = db.settings.darkMap && !AZ_LIGHT_ONLY; if (gmap) gmap.setOptions({ styles: dk ? DARK : LIGHT, backgroundColor: dk ? '#141418' : '#EFE7DA' }); },
     get google() { return mode === 'google'; }
   };
   return api;
@@ -616,7 +619,7 @@ function memoryStrip(p) {
   const cov = coverOf(p);
   const tiles = ms.concat(old).map(m => { const u = photoUrl(m.id); return `<button class="ms-item" data-act="memview" data-id="${p.id}" data-m="${m.id}">${m.id === cov && ms.length > 1 ? '<span class="ms-cov">Thumbnail</span>' : ''}${u ? `<img src="${u}" alt="">` : (m.cloud ? '<span class="mem-gone">Loading…</span>' : '<span class="mem-gone">On another phone</span>')}${m.at ? `<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span>` : ''}</button>`; }).join('');
   const blank = ms.length || old.length ? '' : `<div class="ms-item ms-art">${ART[p.cat] || ART.restaurant}<span class="ms-hint">Your memories here will show who you came with and when</span></div>`;
-  return `<div class="ms-wrap"><div class="ms-head"><span>📸 Memories${ms.length ? ' · ' + ms.length : ''}</span>${ms.length ? `<span class="ms-last">Last: ${esc(new Date(ms[0].at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }))}</span>` : ''}</div><div class="ms-strip">${add}${tiles}${blank}</div></div>`;
+  return `<div class="ms-wrap"><div class="ms-head"><span>📸 Memories${ms.length ? ' · ' + ms.length : ''}</span>${ms.length ? `<span class="ms-last">Last: ${esc(new Date(ms[0].at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }))}</span>` : ''}</div><div class="ms-strip">${ms.length || old.length ? '' : add}${tiles}${blank}</div></div>`;
 }
 function memoriesHtml(p) {
   const ms = (p.memories || []).slice().sort((a, b) => b.at - a.at);
@@ -686,13 +689,18 @@ function spotSheet(p) {
     ${hoursLine(p)}
     ${isTry ? '' : `<div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${p.id}" aria-label="Edit price">${ICON.pen}</button></div>`}
     ${p.note ? `<button class="note card note-short ${ui.noteOpen === p.id ? 'open' : ''}" data-act="notetoggle" data-id="${p.id}">${esc(p.note)}</button><button class="note-priv" data-act="notepriv" data-id="${p.id}">${p.notePrivate ? ICON.lock + 'Only you can see this note · share with friends' : ICON.friends + 'Friends can see this note · make it private'}</button>` : '<div style="height:12px"></div>'}
-    ${tryBtns ? `<div class="btn-grid"><button class="big-btn primary-btn" data-act="savetry" data-id="${p.id}">${ICON.plus}Save to Spots</button>${hasCoords(p) ? `<button class="big-btn sec-btn" data-act="trymapone" data-id="${p.id}">${ICON.map}View on map</button>` : ''}</div>` : dirButtons(p)}
+    ${tryBtns ? `<div class="btn-grid"><button class="big-btn primary-btn" data-act="savetry" data-id="${p.id}">${ICON.plus}Save to Spots</button>${hasCoords(p) ? `<button class="big-btn sec-btn" data-act="trymapone" data-id="${p.id}">${ICON.map}View on map</button>` : ''}</div>` : isTry ? dirButtons(p) : `<div class="btn-grid dir-mem">${dirButtons(p)}<label class="big-btn sec-btn mem-btn">📸 Add memory<input type="file" accept="image/*" multiple hidden data-memory="${p.id}"></label></div>`}
   </div>`;
 }
 // To try places: same layout as Spots, with the place's picture where memories would be
 function tryCover(p) {
   return `<div class="ms-wrap"><div class="ms-head"><span>📍 On your To try list</span>${p.addedAt ? `<span class="ms-last">Added ${esc(new Date(p.addedAt).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }))}</span>` : ''}</div>
     <div class="try-cover">${ART[p.cat] || ART.restaurant}<span class="ms-hint">Been? Tap Save to Spots, then add a memory</span></div></div>`;
+}
+// Filters as a swipeable row: the filter button (all options, incl. cuisines), Favourites, All, then every category
+function catChips(cats, menu, favOn, favAct) {
+  const extra = cats.some(x => x.startsWith('cuisine:') || x.startsWith('detail:'));
+  return `<div class="cat-chips" role="toolbar" aria-label="Filter"><button class="chip ${ui.menu === menu || extra ? 'on' : ''}" data-act="menu" data-menu="${menu}" aria-label="More filters">${ICON.filter}${ICON.chevDown}</button><button class="chip fav-chip ${favOn ? 'on' : ''}" data-act="${favAct}" aria-pressed="${!!favOn}">${favOn ? GOLD_STAR : ICON.star}Favourites</button><button class="chip ${cats.filter(x => x !== 'favs').length ? '' : 'on'}" data-act="filt" data-f="cats-all">All</button>${CATS.map(c => `<button class="chip ${cats.includes(c.id) ? 'on' : ''}" data-act="filt" data-f="${c.id}">${esc(c.plural)}</button>`).join('')}</div>`;
 }
 function spotsView() {
   const q = ui.spotsSearch.trim().toLowerCase();
@@ -717,7 +725,7 @@ function spotsView() {
     <div class="page-head head2"><div><h1 class="page-title">Spots</h1><div class="page-sub">${cityPlaces().filter(p => p.status === 'spot').length} ${cityPlaces().filter(p => p.status === 'spot').length === 1 ? 'spot' : 'spots'} ${ui.globe ? 'worldwide' : 'in ' + esc(city().name)}</div></div><div style="display:flex;gap:8px;align-items:center"><button class="pill sec-btn" style="height:44px" data-act="cities">${esc(cityLabel())}${ICON.chevDown}</button><button class="pill primary-btn" style="height:44px;font-weight:800" data-act="add">${ICON.plus}Add</button></div></div>
     <div class="seg" role="tablist"><button class="${!ui.spotsView || ui.spotsView === 'places' ? 'on' : ''}" data-act="spview" data-v="places" role="tab">Places</button><button class="${ui.spotsView === 'lists' ? 'on' : ''}" data-act="spview" data-v="lists" role="tab">Lists${myLists().length + myGroups().length ? ` <span class="seg-n">${myLists().length + myGroups().length}</span>` : ''}</button></div>
     ${ui.spotsView === 'lists' ? listsBody() : `<label class="search card">${ICON.search}<input type="search" placeholder="Search your spots" aria-label="Search your spots" value="${esc(ui.spotsSearch)}" data-input="spotsSearch"></label>
-    <div class="row-btns" style="position:relative"><button class="pill sec-btn" data-act="menu" data-menu="spots">${ICON.filter}${esc(filterLabel(cats, true))}${ICON.chevDown}</button><button class="pill ${ui.spotsFav ? 'fav-on' : 'sec-btn'}" data-act="favfilter" aria-pressed="${!!ui.spotsFav}">${ui.spotsFav ? GOLD_STAR : ICON.star}Favourites</button></div>
+    ${catChips(cats, 'spots', ui.spotsFav, 'favfilter')}
     ${body}`}
   </div>${ui.menu === 'spots' && (!ui.spotsView || ui.spotsView === 'places') ? filterMenu() : ''}`;
 }
@@ -833,7 +841,7 @@ function tryView() {
   return `<div class="page">
     <div class="page-head head2"><div><h1 class="page-title">To try</h1><div class="page-sub">${list.length} ${list.length === 1 ? 'place' : 'places'} ${ui.globe ? 'worldwide' : 'in ' + esc(city().name)}</div></div>
       <div style="display:flex;gap:8px;align-items:center"><button class="pill sec-btn" style="height:44px" data-act="cities">${esc(cityLabel())}${ICON.chevDown}</button><button class="pill coral-btn" style="height:44px;font-weight:800" data-act="add">${ICON.plus}Add</button></div></div>
-    <div class="row-btns" style="position:relative;flex-wrap:nowrap;align-items:center"><button class="pill sec-btn" data-act="menu" data-menu="try">${ICON.filter}${esc(filterLabel(tcats, true))}${ICON.chevDown}</button><button class="pill ${ui.tryFav ? 'fav-on' : 'sec-btn'}" data-act="tryfav" aria-pressed="${!!ui.tryFav}" aria-label="Favourites">${ui.tryFav ? GOLD_STAR : ICON.star}</button><button class="pill sec-btn" data-act="trysort">${ui.tryNewest ? 'Newest' : 'Nearest'}${ICON.chevDown}</button><button class="pill sec-btn" style="flex:none" data-act="trymap">${ICON.map}Map</button></div>
+    ${catChips(tcats, 'try', ui.tryFav, 'tryfav')}<div class="row-btns" style="position:relative;flex-wrap:nowrap;align-items:center;margin-top:8px"><button class="pill sec-btn" data-act="trysort">${ui.tryNewest ? 'Newest' : 'Nearest'}${ICON.chevDown}</button><button class="pill sec-btn" style="flex:none" data-act="trymap">${ICON.map}Map</button></div>
     ${list.length ? `<div class="list card">${rows}</div>` : `<div class="empty card" style="border-radius:20px">${ui.tryFav && cityPlaces().some(p => p.status === 'totry') ? 'No favourites here yet.<br>Tap the star on a place to add it.' : tcats.length && cityPlaces().some(p => p.status === 'totry') ? 'Nothing to try in ' + esc(filterLabel(tcats, true)) + '.' : 'Nothing to try yet.<br>Found somewhere that looks good? Tap Add.'}</div>`}
   </div>${ui.menu === 'try' ? filterMenu() : ''}`;
 }
@@ -876,7 +884,7 @@ function settingsPage() {
       ${auth ? row('Account details', 'username, photo, email', 'profile') : row('Log in or create account', '', 'openauth')}
       ${HOURS_ON ? tog('Opening hours', 'Greys out closed spots on the map', 'hours') : ''}
       ${auth ? tog('Share memories with friends', 'Your photos at spots friends can see. Never ones in Hidden from friends', 'shareMems') : ''}
-      ${tog('Dark mode', 'Turn off for a light app and map', 'darkMap')}
+      ${AZ_LIGHT_ONLY ? '' : tog('Dark mode', 'Turn off for a light app and map', 'darkMap')}
       ${row('Directions open in', db.settings.dirApp === 'apple' ? 'Apple Maps' : 'Google Maps', 'dirapp')}
       ${STANDALONE ? '' : row('Add Sitio to your home screen', '', 'openinstall')}
       ${row('Backup & import', importQ().length ? importQ().length + ' to add' : '', 'backuppage')}
@@ -2324,7 +2332,7 @@ const REDUCED_MOTION = (() => { try { return matchMedia('(prefers-reduced-motion
 let lastTabShown = null; const animStart = {};
 function render() {
   window.SITIO_LANG = db.settings.lang === 'es' ? 'es' : 'en';
-  document.body.classList.toggle('light', !db.settings.darkMap);
+  document.body.classList.toggle('light', AZ_LIGHT_ONLY || !db.settings.darkMap); document.body.classList.toggle('az', true);
   // Map pins
   const onlyFriends = ui.friendsLayer && !ui.world && ui.tab === 'home';
   if (ui.focusF && !(ui.sheet === 'friendspot' && ui.fspot === ui.focusF && ui.tab === 'home')) ui.focusF = null;

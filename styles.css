@@ -1219,3 +1219,68 @@ button.rcal-d { border: 0; padding: 0; font: inherit; font-size: 14.5px; font-we
 .mem-meta .dp-sub { display: block; }
 .mem-meta .dp-w { display: block; font-style: normal; font-size: 13px; font-weight: 800; color: #7FD8C6; margin-top: 3px; }
 .mem-meta .dp-w:empty { display: none; }
+
+/* ============ Azulejo look (0.7.0): warm white, terracotta, tile blue, serif titles ============ */
+body.light.az {
+  --bg: #FBF7F0; --text: #2A211B; --text-2: #8A7A6A; --text-3: #9A8B7C; --text-soft: #4A3B30; --text-mid: #6E6055;
+  --muted-dot: #D8CBB8; --line: #E8DDCC; --surface: #F3ECE1; --surface-2: #FFFFFF; --fg: 42,33,27;
+  --coral: #C8553D; --coral-soft: #C8553D; --coral-text: #A8432E; --green: #3E9B5B; --blue: #1F4E8C;
+  --gold: #C08A1E; --gold-rgb: 192,138,30; --terra: #C8553D; --tile: #1F4E8C;
+  --glass-bg: rgba(255,255,255,0.90); --glass: blur(18px) saturate(160%);
+  --glass-border: 1px solid #E8DDCC; --glass-shadow: 0 8px 24px rgba(80,50,20,0.12);
+  --sheet-bg: rgba(251,247,240,0.97); --sheet-blur: blur(30px) saturate(160%);
+  --dialog-bg: rgba(255,252,247,0.98);
+  --card-bg: #FFFFFF; --card-border: 1px solid #E8DDCC; --card-shadow: 0 2px 10px rgba(80,50,20,0.05);
+}
+body.az .map { background: #EFE7DA; }
+body.az .sec-btn { background: #F3ECE1; border: 1px solid #E8DDCC; box-shadow: none; color: var(--text); }
+body.az .primary-btn, body.az .coral-btn { background: var(--terra); color: #FFFFFF; border: 0; }
+body.az .big-btn.primary-btn { box-shadow: 0 6px 16px rgba(200,85,61,0.25); }
+/* Serif titles */
+body.az .page-title, body.az .big-name, body.az .city-title span, body.az .you-name, body.az .pf-name, body.az .rcal-mo, body.az .rcd-n, body.az .levels-title, body.az .dialog h3, body.az .recap h1, body.az .recap h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -0.3px; }
+body.az .page-title { font-size: 34px; }
+body.az .city-title span { font-size: 34px; text-shadow: 0 1px 10px rgba(251,247,240,0.9); }
+/* Section labels in tile blue */
+body.az .section-label, body.az .lab { color: var(--tile); }
+/* Segmented controls: white for the selected one */
+body.az .seg, body.az .rc-seg { background: #F3ECE1; border: 1px solid #E8DDCC; }
+body.az .seg button.on, body.az .rc-seg button.on { background: #FFFFFF; color: var(--text); box-shadow: 0 1px 3px rgba(80,50,20,0.10); }
+/* Search and cards */
+body.az .search { background: #F3ECE1; border: 1px solid #E8DDCC; box-shadow: none; }
+body.az .list.card { overflow: hidden; }
+/* Tab bar: white, selected tab in tile blue */
+body.az .tabbar { background: rgba(255,255,255,0.94); border: 1px solid #E8DDCC; box-shadow: 0 10px 30px rgba(80,50,20,0.15); }
+body.az .tabbar button { color: #8A7A6A; }
+body.az .tabbar button.on { background: var(--tile); color: #FFFFFF; box-shadow: none; }
+body.az .tabbar button.on svg [fill]:not([fill="none"]):not(.cut) { fill: #FFFFFF; }
+body.az .tabbar button.on svg [stroke]:not([stroke="none"]) { stroke: #FFFFFF; }
+body.az .tabbar .cut { fill: var(--tile); }
+/* The tile strip at the top of each page */
+body.az .page::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--safe-top) + 30px); pointer-events: none; background: repeating-conic-gradient(from 45deg, #1F4E8C 0 25%, transparent 0 50%) 0 0 / 18px 18px; opacity: .85; -webkit-mask: linear-gradient(180deg, #000 30%, transparent); mask: linear-gradient(180deg, #000 30%, transparent); }
+body.az .page { padding-top: calc(var(--safe-top) + 30px); }
+/* Filter chips */
+.cat-chips { display: flex; gap: 7px; margin: 12px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cat-chips::-webkit-scrollbar { display: none; }
+.cat-chips .chip { flex: none; height: 36px; padding: 0 13px; border-radius: 18px; display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 13.5px; font-weight: 800; white-space: nowrap; background: rgba(var(--fg),0.07); border: 1px solid rgba(var(--fg),0.12); color: var(--text-2); }
+.cat-chips .chip .icon { width: 16px; height: 16px; }
+.cat-chips .chip.on { background: var(--terra, var(--text)); border-color: var(--terra, var(--text)); color: #FFFFFF; }
+.cat-chips .fav-chip { color: #D99A1E; }
+.cat-chips .fav-chip.on { background: #FFF4DC; border-color: #E9C46A; color: #8A6212; }
+body.az .cat-chips .chip:not(.on) { background: #F3ECE1; border-color: #E8DDCC; }
+/* Place page: Directions + Add memory side by side */
+.dir-mem { margin-top: 14px; }
+.dir-mem .big-btn { margin: 0; }
+.dir-mem .mem-btn { cursor: pointer; }
+body.az .dir-mem .mem-btn { background: #FFFFFF; border: 1.5px solid var(--terra); color: var(--text); }
+/* Notes read like a recommendation */
+body.az .note.card { background: #FFFFFF; border: 0; border-left: 3px solid var(--terra); border-radius: 0 14px 14px 0; font-family: Georgia, "Times New Roman", serif; font-style: italic; color: var(--text-soft); }
+body.az .row-note { font-style: italic; }
+/* Sheets and dialogs */
+body.az .sheet { border-top: 1px solid #E8DDCC; box-shadow: 0 -10px 40px rgba(80,50,20,0.15); }
+body.az .grab { background: rgba(42,33,27,0.18); }
+/* Map pins: white ring */
+body.az .pin .ring { border-color: #FFFFFF; box-shadow: 0 4px 12px rgba(80,50,20,0.35); }
+/* Avatars and levels */
+body.az .you-lvl:not(.start), body.az .pf-lvl, body.az .lvl-shine { background-image: linear-gradient(100deg, var(--terra) 0%, var(--terra) 40%, #F2A893 50%, var(--terra) 60%, var(--terra) 100%); }
+/* Memory viewer and recap screens stay dark (photos look best on black) */
+body.az .mem-view, body.az .mem-view .mem-meta { color: #fff; }

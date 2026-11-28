@@ -367,6 +367,7 @@
   Object.assign(ES, { 'Stacks': 'Pilas', 'Calendar': 'Calendario' });
   P.unshift([/^Unlocks with your recap (today|tomorrow|in (\d+) days)$/, (m, a, d) => 'Se desbloquea con tu resumen ' + (a === 'today' ? 'hoy' : a === 'tomorrow' ? 'mañana' : 'en ' + d + ' días')],
     [/^🔒 (\w+) & (\w+)$/, (m, a, b) => '🔒 ' + months(a) + ' y ' + months(b)], [/^from (.+)$/, (m, a) => 'de ' + a]);
+  Object.assign(ES, { '📸 Add memory': '📸 Añadir recuerdo', 'Add memory': 'Añadir recuerdo', 'More filters': 'Más filtros' });
   let tr;
   tr = function (s) {
     if (!s) return s;
