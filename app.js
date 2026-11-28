@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.1'; // also in version.txt: bump both
+const APP_VERSION = '0.7.2'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -679,16 +679,18 @@ function spotSheet(p) {
   const first = tryBtns ? '<span></span>' : isTry
     ? `<button class="act act-save" data-act="savetry" data-id="${p.id}">${ICON.plus}<span>Save to Spots</span></button>`
     : `<button class="act ${p.fav ? 'fav-on' : ''}" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}">${p.fav ? GOLD_STAR : ICON.star}<span>Favourite</span></button>`;
-  return `<div class="sheet" role="dialog" aria-label="${esc(p.name)}">
-    <div class="grab"></div>
-    ${isTry ? tryCover(p) : memoryStrip(p)}
-    <div class="name-row sheet-name"><h2 class="big-name">${esc(p.name)}</h2>${isTry ? '<span class="tag">TO TRY</span>' : ''}${isTry ? `<span style="margin-left:auto;flex:none;display:flex;gap:8px;align-items:center"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" style="width:40px;height:40px" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button>${more}</span>` : ''}</div>
+  const cov = coverOf(p), cu = cov && photoUrl(cov);
+  const hero = `<div class="sp-hero">${cu ? `<button class="sp-img" data-act="memview" data-id="${p.id}" data-m="${esc(cov)}" aria-label="Open photo"><img src="${cu}" alt=""></button>` : `<div class="sp-art">${ART[p.cat] || ART.restaurant}</div>`}<div class="grab sp-grab"></div><button class="round sp-x" data-act="closesheet" aria-label="Close">${ICON.close}</button><h2 class="big-name sp-name">${esc(p.name)}</h2></div>`;
+  return `<div class="sheet ${isTry ? '' : 'sp-sheet'}" role="dialog" aria-label="${esc(p.name)}">
+    ${isTry ? '<div class="grab"></div>' + tryCover(p) : hero}
+    ${isTry ? `<div class="name-row sheet-name"><h2 class="big-name">${esc(p.name)}</h2>${isTry ? '<span class="tag">TO TRY</span>' : ''}${isTry ? `<span style="margin-left:auto;flex:none;display:flex;gap:8px;align-items:center"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" style="width:40px;height:40px" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button>${more}</span>` : ''}</div>` : ''}
     ${isTry ? '' : `<div class="act-row">${first}${more}</div>`}
     <div class="meta meta-edit">${esc(metaLine(p))}<button class="pen" data-act="editcat" data-id="${p.id}" aria-label="Change category">${ICON.pen}</button></div>
     ${p.via ? `<div class="via-line">${ICON.friends}${p.via.id && auth ? `<button class="via-btn" data-act="openfriend" data-id="${esc(p.via.id)}">via <b>${esc(firstOf(p.via.id, p.via.name))}</b>${ICON.chevRight}</button>` : `<span>via <b>${esc(p.via.name)}</b></span>`}${reportLink('Spot from ' + p.via.name + ': ' + p.name)}</div>` : ''}
     ${hoursLine(p)}
     ${isTry ? '' : `<div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${p.id}" aria-label="Edit price">${ICON.pen}</button></div>`}
     ${p.note ? `<button class="note card note-short ${ui.noteOpen === p.id ? 'open' : ''}" data-act="notetoggle" data-id="${p.id}">${esc(p.note)}</button><button class="note-priv" data-act="notepriv" data-id="${p.id}">${p.notePrivate ? ICON.lock + 'Only you can see this note · share with friends' : ICON.friends + 'Friends can see this note · make it private'}</button>` : '<div style="height:12px"></div>'}
+    ${isTry ? '' : memoryStrip(p)}
     ${tryBtns ? `<div class="btn-grid"><button class="big-btn primary-btn" data-act="savetry" data-id="${p.id}">${ICON.plus}Save to Spots</button>${hasCoords(p) ? `<button class="big-btn sec-btn" data-act="trymapone" data-id="${p.id}">${ICON.map}View on map</button>` : ''}</div>` : isTry ? dirButtons(p) : `<div class="btn-grid dir-mem">${dirButtons(p)}<label class="big-btn sec-btn mem-btn">📸 Add memory<input type="file" accept="image/*" multiple hidden data-memory="${p.id}"></label></div>`}
   </div>`;
 }
