@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.6.64'; // also in version.txt: bump both
+const APP_VERSION = '0.6.65'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -1207,6 +1207,17 @@ function recapCal(f, years) {
   } });
   return h || `<div class="empty card" style="border-radius:20px;margin-top:12px">No recaps here yet.</div>`;
 }
+// Calendar day: that day's photos straight away, swipe through them, swipe down to close
+function dayPhotos(d) {
+  const start = new Date(d.y, d.mo, d.d).getTime(), items = recapItems({ start, end: start + 864e5 }, d.loc); if (!items.length) return '';
+  const meta = x => { const c = x.p._cityName || (cityOf(x.p) || {}).name || '', w = x.owner ? 'from ' + firstOf(x.owner, x.from) : (memWith(x.m).length ? 'with ' + withText(memWith(x.m)) : '');
+    return { name: x.p.name, sub: [c, fmtWhen(x.m.at)].filter(Boolean).join(' · '), w: w ? '👥 ' + w : '' }; };
+  const k = Math.min(d.k || 0, items.length - 1), m0 = meta(items[k]);
+  return `<div class="dialog-scrim" data-act="closedialog" style="background:rgba(0,0,0,0.9)"></div><div class="mem-view" role="dialog" aria-label="Memories" data-swipedown="1">
+    <div class="mv-strip dp-strip" data-start="${k}">${items.map(x => { const u = memUrl(x.m), mt = meta(x); return `<div class="mv-slide" data-name="${esc(mt.name)}" data-sub="${esc(mt.sub)}" data-w="${esc(mt.w)}">${u ? `<img src="${u}" alt="">` : `<div class="mem-gone" style="height:260px;width:100%">${x.m.cloud || x.owner ? 'Loading…' : 'This photo is on another phone'}</div>`}</div>`; }).join('')}</div>
+    ${items.length > 1 ? `<div class="mv-count">${items.map((x, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+    <div class="mem-meta"><div><b class="dp-name">${esc(m0.name)}</b><span class="dp-sub">${esc(m0.sub)}</span><em class="dp-w">${esc(m0.w)}</em></div></div></div><button class="round sec-btn mv-x" data-act="closedialog" aria-label="Close">${ICON.close}</button>`;
+}
 function rcDaySheet(d) {
   const start = new Date(d.y, d.mo, d.d).getTime(), items = recapItems({ start, end: start + 864e5 }, d.loc);
   const title = new Date(start).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -1587,6 +1598,7 @@ function dialogView() {
       <button class="big-btn sec-btn" style="width:100%;margin-top:8px" data-act="shareother" data-id="${esc(p.id)}">${ICON.share}Other apps</button></div>`;
   }
   if (d.type === 'rcday') return rcDaySheet(d);
+  if (d.type === 'dayphotos') return dayPhotos(d);
   if (d.type === 'frphoto') return d.letter ? `<div class="dialog-scrim zoom-scrim" data-act="closedialog" style="background:rgba(0,0,0,.92)"></div><div class="zoom-img zoom-letter" data-act="closedialog">${esc(d.letter)}</div>` : `<div class="dialog-scrim zoom-scrim" data-act="closedialog" style="background:rgba(0,0,0,.92)"></div><img class="zoom-img" src="${esc(d.src)}" alt="" data-act="closedialog" style="position:fixed;inset:0;margin:auto;z-index:61;${d.round ? 'width:min(78vw,340px);height:min(78vw,340px);border-radius:50%;object-fit:cover' : 'max-width:100%;max-height:100%;object-fit:contain'}">`;
   if (d.type === 'adminrmpfp') return `<div class="dialog-scrim" data-act="closedialog"></div><div class="dialog" role="alertdialog" aria-labelledby="dlg-t"><h3 id="dlg-t">Remove their profile photo?</h3><p>It disappears for everyone straight away and they go back to their letter. They can add a new photo later. Use this for inappropriate photos.</p><div class="btn-grid"><button class="big-btn sec-btn" data-act="closedialog">Cancel</button><button class="big-btn coral-btn" data-act="adminrmpfpgo">Remove</button></div></div>`;
   if (d.type === 'memsnotice') {
@@ -2418,7 +2430,15 @@ function render() {
   if (ui.tour != null) placeTour();
   const rs = uiEl.querySelector('.rc-strip');
   if (rs) { let rt = null; rs.addEventListener('scroll', () => { clearTimeout(rt); rt = setTimeout(() => { const i = Math.round(rs.scrollLeft / rs.clientWidth); uiEl.querySelectorAll('.rc-dots i').forEach((d, k) => d.classList.toggle('on', k === i)); }, 60); }); }
-  const mv = uiEl.querySelector('.mv-strip');
+  const dp = uiEl.querySelector('.dp-strip');
+  if (dp) {
+    dp.scrollLeft = (+dp.dataset.start || 0) * dp.clientWidth;
+    let t = null; dp.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
+      const i = Math.round(dp.scrollLeft / dp.clientWidth), sl = dp.children[i]; if (!sl || !ui.dialog || ui.dialog.type !== 'dayphotos') return; ui.dialog.k = i;
+      const set = (c, v) => { const e = uiEl.querySelector(c); if (e) e.textContent = v; }; set('.dp-name', sl.dataset.name); set('.dp-sub', sl.dataset.sub); set('.dp-w', sl.dataset.w);
+      uiEl.querySelectorAll('.mv-count i').forEach((d, k) => d.classList.toggle('on', k === i)); }, 80); });
+  }
+  const mv = uiEl.querySelector('.mv-strip:not(.dp-strip)');
   if (mv) {
     mv.scrollLeft = (+mv.dataset.start || 0) * mv.clientWidth;
     let t = null; mv.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
@@ -2442,7 +2462,7 @@ function render() {
   }, { passive: false });
   document.addEventListener('touchend', () => {
     if (!on || axis !== 'y') { on = false; return; } on = false;
-    if (dy > 90) { const v = view(); set(window.innerHeight, true); if (v) { v.style.opacity = '0'; v.previousElementSibling.style.opacity = '0'; } setTimeout(() => { if (ui.dialog && ui.dialog.type === 'memory') { ui.dialog = ui.dialog.back || null; render(); } }, 200); }
+    if (dy > 90) { const v = view(); set(window.innerHeight, true); if (v) { v.style.opacity = '0'; v.previousElementSibling.style.opacity = '0'; } setTimeout(() => { if (ui.dialog && (ui.dialog.type === 'memory' || ui.dialog.type === 'dayphotos')) { ui.dialog = ui.dialog.back || null; render(); } }, 200); }
     else set(0, true);
   });
 })();
@@ -3091,7 +3111,7 @@ uiEl.addEventListener('click', e => {
     case 'untagme': { const owner = t.dataset.owner, mid = t.dataset.m; ui.tagged = (ui.tagged || []).filter(x => !(x.owner === owner && x.mid === mid)); taggedCache = null; try { localStorage.setItem('sitio.tagged', JSON.stringify(ui.tagged)); } catch (e) { } sbFetch('/rest/v1/rpc/sitio_untag', { method: 'POST', body: JSON.stringify({ owner, mid }) }, true).catch(e => flash(friendly(e))); toast('Removed from your recaps', null); if (ui.dialog && ui.dialog.type === 'recap') ui.dialog = null; break; }
     case 'recapsoon': toast(t.dataset.v, null); return;
     case 'rcview': ui.rcView = t.dataset.v === 'cal' ? 'cal' : 'stacks'; ui.rcMenu = null; try { localStorage.setItem('sitio.rcView', ui.rcView); } catch (e) { } break;
-    case 'rcday': ui.dialog = { type: 'rcday', y: +t.dataset.y, mo: +t.dataset.mo, d: +t.dataset.d, loc: (ui.recapF || {}).loc || '' }; break;
+    case 'rcday': ui.dialog = { type: 'dayphotos', y: +t.dataset.y, mo: +t.dataset.mo, d: +t.dataset.d, loc: (ui.recapF || {}).loc || '' }; break;
     case 'rcdopen': ui.dialog = { type: 'memory', id: t.dataset.id, m: t.dataset.m, back: ui.dialog }; break;
     case 'rcmenu': ui.rcMenu = ui.rcMenu === t.dataset.v ? null : t.dataset.v; break;
     case 'rcpick': ui.recapF = ui.recapF || { y: '', loc: '' }; ui.recapF[t.dataset.k] = t.dataset.v; ui.rcMenu = null; break;
