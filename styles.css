@@ -1455,3 +1455,8 @@ body.az .pin .label { text-wrap: balance; }
 body.az .pin .label { display: block; -webkit-line-clamp: unset; overflow: visible; text-overflow: clip; }
 body.az .pin .label .lt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; }
 body.az .pin .label.wide { max-width: 210px; }
+/* Map name pills 30% smaller (0.7.18) */
+body.az .pin .label { font-size: 8px; padding: 2px 6px; border-radius: 7px; max-width: 110px; }
+body.az .pin .label.wide { max-width: 150px; }
+body.az .pin .lbl-star .gstar { width: 7px; height: 7px; }
+body.az .pin .label .lt { line-height: 1.2; }
