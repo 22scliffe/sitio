@@ -252,7 +252,8 @@
     'Current password': 'Contraseña actual', 'Search a city or country': 'Busca una ciudad o país', 'Search your cities or a country': 'Busca en tus ciudades o un país', 'Search your places': 'Busca en tus lugares',
     'e.g. 5': 'p. ej. 5', 'e.g. Date spots': 'p. ej. Citas', 'you@example.com': 'tu@ejemplo.com', 'Categories for': 'Categorías de', 'Install': 'Instalar',
     'Invite code': 'Código de invitación', 'This account has been suspended. If you think this is a mistake, email': 'Esta cuenta está suspendida. Si crees que es un error, escribe a',
-    'invited you to Sitio.': 'te ha invitado a Sitio.', 'Nov / Dec': 'Nov / Dic', 'Place': 'Lugar', 'Category for': 'Categoría para', 'Search to see them all.': 'Busca para verlas todas.'
+    'invited you to Sitio.': 'te ha invitado a Sitio.', 'Nov / Dec': 'Nov / Dic', 'Place': 'Lugar', 'Category for': 'Categoría para', 'Search to see them all.': 'Busca para verlas todas.',
+    'At least 8 characters': 'Al menos 8 caracteres', 'At least 8 characters.': 'Al menos 8 caracteres.', 'Your password needs at least 8 characters.': 'Tu contraseña necesita al menos 8 caracteres.', 'Your new password needs at least 8 characters.': 'Tu nueva contraseña necesita al menos 8 caracteres.', 'Enter your current password, then your new one (at least 8 characters).': 'Escribe tu contraseña actual y luego la nueva (al menos 8 caracteres).',
   };
   const MON = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre',
     Jan: 'ene', Feb: 'feb', Mar: 'mar', Apr: 'abr', Jun: 'jun', Jul: 'jul', Aug: 'ago', Sep: 'sept', Sept: 'sept', Oct: 'oct', Nov: 'nov', Dec: 'dic', Mon: 'lun', Tue: 'mar', Wed: 'mié', Thu: 'jue', Fri: 'vie', Sat: 'sáb', Sun: 'dom' };

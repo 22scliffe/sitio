@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.23'; // also in version.txt: bump both
+const APP_VERSION = '0.7.24'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -1004,7 +1004,7 @@ function authPage() {
     ${m === 'signup' ? `<label class="field-label" for="af">First name</label><input id="af" class="input card" data-input="authFirst" value="${esc(f.first || '')}" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="e.g. Lucía"><div class="page-sub" style="font-size:12px;margin-top:6px">Shown to friends so they can find you. It doesn’t have to be unique.</div>` : ''}
     ${m === 'signup' ? `<label class="field-label" for="an">Username</label><input id="an" class="input card" data-input="authName" value="${esc(f.name || '')}" autocapitalize="off" spellcheck="false" autocomplete="username" maxlength="20" placeholder="e.g. liaa"><div id="unameState">${unameStateHtml()}</div>` : ''}
     <label class="field-label" for="ae">Email</label><input id="ae" class="input card" type="email" inputmode="email" autocapitalize="off" autocomplete="email" data-input="authEmail" value="${esc(f.email || '')}" placeholder="you@example.com">
-    ${m !== 'reset' ? `<label class="field-label" for="ap">Password</label><input id="ap" class="input card" type="password" autocomplete="${m === 'signup' ? 'new-password' : 'current-password'}" data-input="authPass" value="${esc(f.pass || '')}" placeholder="${m === 'signup' ? 'At least 6 characters' : ''}">` : ''}
+    ${m !== 'reset' ? `<label class="field-label" for="ap">Password</label><input id="ap" class="input card" type="password" autocomplete="${m === 'signup' ? 'new-password' : 'current-password'}" data-input="authPass" value="${esc(f.pass || '')}" placeholder="${m === 'signup' ? 'At least 8 characters' : ''}">` : ''}
     ${ui.authMsg ? `<div class="card note" style="margin:14px 0 0;${ui.authMsg.ok ? '' : 'color:var(--coral-soft)'}">${esc(ui.authMsg.text)}</div>` : ''}
     ${m === 'signup' ? `<div class="agree-row" data-act="agreetoggle" role="checkbox" aria-checked="${!!f.agree}" tabindex="0"><span class="check-box ${f.agree ? 'on' : ''}">${f.agree ? ICON.check : ''}</span><span>I’m 16 or over and agree to the <button class="link-btn" style="display:inline;padding:0;font-size:inherit;text-decoration:underline;color:inherit" data-act="terms">Terms of use</button> and <button class="link-btn" style="display:inline;padding:0;font-size:inherit;text-decoration:underline;color:inherit" data-act="privacy">Privacy policy</button></span></div>` : ''}
     <button class="big-btn primary-btn" style="width:100%;margin-top:18px" data-act="authgo" ${ui.authBusy ? 'disabled' : ''}>${btn}</button>
@@ -1714,7 +1714,7 @@ function dialogView() {
   }
   if (d.type === 'chpass') {
     return `<div class="dialog-scrim" data-act="closedialog"></div><div class="dialog" role="dialog" aria-labelledby="dlg-t" style="text-align:left">
-      <h3 id="dlg-t">Change password</h3><p>Enter your current password, then your new one (at least 6 characters).</p>
+      <h3 id="dlg-t">Change password</h3><p>Enter your current password, then your new one (at least 8 characters).</p>
       <input class="input card" style="margin-bottom:8px" type="password" autocomplete="current-password" placeholder="Current password" data-dlgfield="0" value="${esc((d.v || [])[0] || '')}">
       <input class="input card" style="margin-bottom:8px" type="password" autocomplete="new-password" placeholder="New password" data-dlgfield="1" value="${esc((d.v || [])[1] || '')}">
       ${d.err ? `<p style="color:var(--coral-soft);margin:4px 0 8px">${esc(d.err)}</p>` : ''}
@@ -3428,7 +3428,8 @@ async function doAuth() {
   const f = ui.authF || {}, m = ui.authMode || 'signup', email = (f.email || '').trim().toLowerCase();
   const msg = (text, ok) => { ui.authMsg = { text, ok }; render(); };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('Enter a valid email.');
-  if (m !== 'reset' && (f.pass || '').length < 6) return msg('Your password needs at least 6 characters.');
+  if (m === 'signup' && (f.pass || '').length < 8) return msg('Your password needs at least 8 characters.');
+  if (m === 'login' && (f.pass || '').length < 6) return msg('Your password needs at least 6 characters.'); // older accounts may have 6
   if (m === 'signup' && !(f.first || '').trim()) return msg('Add your first name.');
   if (m === 'signup' && !USER_RE.test((f.name || '').trim())) return msg('Pick a username: ' + USER_HINT);
   if (m === 'signup' && !f.agree) return msg('Please confirm you’re 16 or over and agree to the Terms of use and Privacy policy.');
@@ -3545,7 +3546,7 @@ async function changePasswordChecked(cur, pw) {
   const d = ui.dialog; if (!d || d.type !== 'chpass' || !auth) return;
   const err = m => { d.err = m; d.busy = false; render(); };
   if (!cur) return err('Enter your current password.');
-  if (!pw || pw.length < 6) return err('Your new password needs at least 6 characters.');
+  if (!pw || pw.length < 8) return err('Your new password needs at least 8 characters.');
   if (pw === cur) return err('Choose a password different from your current one.');
   d.busy = true; d.err = null; render();
   try { setAuth(await sbFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: auth.user.email, password: cur }) })); }
@@ -3573,7 +3574,7 @@ async function sendResetEmail() {
   catch (e) { flash(friendly(e)); }
 }
 async function changePassword(pw) {
-  if (!pw || pw.length < 6) { flash('Your password needs at least 6 characters.'); return; }
+  if (!pw || pw.length < 8) { flash('Your password needs at least 8 characters.'); return; }
   try { await sbFetch('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: pw }) }, true); toast('Password changed', null); }
   catch (e) { flash(friendly(e)); }
 }
@@ -3593,7 +3594,7 @@ function readAuthHash() {
   const s = { access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_in: +q.get('expires_in') || 3600, expires_at: +q.get('expires_at') || 0 };
   sbFetch('/auth/v1/user', { headers: { Authorization: 'Bearer ' + s.access_token } }).then(u => {
     s.user = u; setAuth(s);
-    if (q.get('type') === 'recovery') ui.dialog = { type: 'text', title: 'Choose a new password', text: 'At least 6 characters.', fields: [{ ph: 'New password', type: 'password' }], ok: v => changePassword(v[0]) };
+    if (q.get('type') === 'recovery') ui.dialog = { type: 'text', title: 'Choose a new password', text: 'At least 8 characters.', fields: [{ ph: 'New password', type: 'password' }], ok: v => changePassword(v[0]) };
     else toast('Email confirmed. You’re logged in.', null);
     sync(); render();
   }).catch(e => flash(friendly(e)));

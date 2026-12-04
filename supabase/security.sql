@@ -72,6 +72,26 @@ select 'logged-out visitors can call this definer function (check it is meant to
 union all
 select 'public storage bucket', id::text from storage.buckets where public
 union all
+-- Delete account: every table that points at a login must be cleared when the account is deleted
+select 'deleting an account would leave this behind (link to the login is not ON DELETE CASCADE / SET NULL)',
+       c.conrelid::regclass::text || '.' || (select string_agg(attname, ',') from pg_attribute where attrelid = c.conrelid and attnum = any(c.conkey))
+  from pg_constraint c where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.confdeltype not in ('c', 'n')
+union all
+select 'Delete account does not remove the login itself', 'sitio_delete_me'
+  where exists (select 1 from pg_proc where proname = 'sitio_delete_me')
+    and not exists (select 1 from pg_proc where proname = 'sitio_delete_me' and prosrc ~* 'delete\s+from\s+auth\.users')
+union all
+select 'user data table with no link to the login (rows would stay after Delete account)', t.table_name::text
+  from information_schema.columns t
+  where t.table_schema = 'public' and t.column_name in ('user_id', 'owner') and t.data_type = 'uuid'
+    and not exists (select 1 from pg_constraint c where c.contype = 'f' and c.conrelid = (quote_ident(t.table_schema) || '.' || quote_ident(t.table_name))::regclass
+                    and c.confrelid = 'auth.users'::regclass)
+    and not exists (select 1 from pg_proc where proname = 'sitio_delete_me' and prosrc ~* ('from\s+(public\.)?' || t.table_name))
+union all
+select 'username claim has no format check on the server', 'sitio_claim_username'
+  where exists (select 1 from pg_proc where proname = 'sitio_claim_username')
+    and not exists (select 1 from pg_proc where proname = 'sitio_claim_username' and prosrc ~ '~')
+union all
 select 'table with row security but no policies (fine if only functions use it)', c.relname::text
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
