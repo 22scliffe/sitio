@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-54z5sEdvk5gQ45YSAzLX8bpBzLQ5jMOD5HDkz/d0bGI=' https://*.googleapis.com https://*.gstatic.com https://*.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://upload.wikimedia.org https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.gstatic.com https://*.google.com https://nominatim.openstreetmap.org https://overpass-api.de https://*.wikipedia.org https://*.wikimedia.org; manifest-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>Sitio</title>
 <meta name="description" content="Your own map of the places you vouch for.">
@@ -11,6 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sitio">
 <script>
+// Never run inside another site's frame (stops clickjacking; GitHub Pages can't send that header itself)
+if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.style.display = 'none'; } }
 // When the page carries a one-time login code (?hs=…), give iPhone a manifest whose start address keeps it,
 // so the home-screen icon opens with the code and logs straight in. Otherwise use the normal manifest.
 (function () {
@@ -26,9 +30,7 @@
 </script>
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="icons/icon-180.png?v=3">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" href="fonts/manrope.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>

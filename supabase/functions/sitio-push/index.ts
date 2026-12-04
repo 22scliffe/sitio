@@ -10,6 +10,12 @@ webpush.setVapidDetails("mailto:sitio.contact@gmail.com", Deno.env.get("VAPID_PU
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-cron-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+// Compares the shared secret in constant time (no timing hints), and never accepts an empty secret
+function sameSecret(a: string, b: string) {
+  if (!b || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 // deno-lint-ignore no-explicit-any
@@ -37,7 +43,7 @@ Deno.serve(async (req) => {
     if (body.preview) {
       const asUser = createClient(Deno.env.get("SUPABASE_URL")!, req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + token } } });
       const { data: admin, error: aerr } = await asUser.rpc("sitio_is_admin");
-      if (admin !== true) return json({ error: "admins only" + (aerr ? ": " + aerr.message : "") }, 403);
+      if (admin !== true) { if (aerr) console.error("is_admin", aerr); return json({ error: "admins only" }, 403); }
       const py = Number(body.preview.y), pk = Number(body.preview.k);
       const msg = pk === -1 ? `✨ Your ${py} in Sitio is ready` : `📸 Your ${MONTHS[pk * 2]} / ${MONTHS[pk * 2 + 1]} recap is ready`;
       await new Promise((r) => setTimeout(r, Math.min(60, Number(body.delay) || 0) * 1000));
@@ -49,7 +55,7 @@ Deno.serve(async (req) => {
   }
 
   // Everything below needs the shared secret (the daily job and database triggers)
-  if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) return json({ error: "no" }, 401);
+  if (!sameSecret(req.headers.get("x-cron-secret") ?? "", Deno.env.get("CRON_SECRET") ?? "")) return json({ error: "no" }, 401);
 
   // Friends: "lola added you" and "you and lola are now friends", only if they kept Spots and friends on
   if (body.friend && body.friend.to) {

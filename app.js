@@ -6,7 +6,7 @@
 const CFG = window.SITIO_CONFIG || {};
 const { CATS, CUISINES, PRICE_WORDS, ICON, ART, SAMPLE } = window.SITIO;
 const STORE_KEY = 'sitio.v1';
-const APP_VERSION = '0.7.22'; // also in version.txt: bump both
+const APP_VERSION = '0.7.23'; // also in version.txt: bump both
 // One-time things (tour, recaps, level ups, notification asks) are remembered in the account, not just on this
 // phone, so removing and re-adding the app doesn't show them again. Pop-ups wait until the account has loaded.
 const seenOnce = k => !!((db.settings && db.settings.seen) || {})[k];
@@ -392,13 +392,13 @@ function coverOf(p) {
 const tileArt = (p, pin) => `<div class="ph-tile ph-fill"><span>${pin ? ICON.pin : (ICON.cat[catsOf(p)[0]] || ICON.cat[p.cat] || ICON.cat.restaurant)}</span></div>`;
 const art = (p) => {
   const id = coverOf(p);
-  if (id) { const u = photoUrl(id); if (u) return `<img src="${u}" alt="">`; }
+  if (id) { const u = photoUrl(id); if (u) return `<img src="${esc(u)}" alt="">`; }
   return tileArt(p);
 };
 const priceHtml = (n, p) => { const c = placeCur(p); return `<span class="price"><span class="on">${c.repeat(n)}</span><span class="off">${c.repeat(3 - n)}</span></span>`; };
 const metaLine = (p, withDist = true) => [catNames(p), p.cuisine || '', p.area, ui.globe && cityOf(p) ? cityOf(p).name : '', withDist ? fmtDist(dist(p)) : ''].filter(Boolean).join(' · ');
-const gLink = (p) => p.googleId ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${encodeURIComponent(p.googleId)}` : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
-const aLink = (p) => hasCoords(p) ? `https://maps.apple.com/?daddr=${p.lat},${p.lng}&q=${encodeURIComponent(p.name)}` : `https://maps.apple.com/?q=${encodeURIComponent(p.name)}`;
+const gLink = (p) => p.googleId ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${encodeURIComponent(p.googleId)}` : `https://www.google.com/maps/dir/?api=1&destination=${+p.lat},${+p.lng}`;
+const aLink = (p) => hasCoords(p) ? `https://maps.apple.com/?daddr=${+p.lat},${+p.lng}&q=${encodeURIComponent(p.name)}` : `https://maps.apple.com/?q=${encodeURIComponent(p.name)}`;
 const dirButtons = (p) => {
   // One button: opens your chosen maps app (Settings → Directions open in)
   return `<a class="big-btn primary-btn dir-one" href="${db.settings.dirApp === 'apple' ? aLink(p) : gLink(p)}" target="_blank" rel="noopener">${ICON.nav}Directions</a>`;
@@ -408,7 +408,7 @@ const mapDirButtons = (p, act, extra = '') => `<div class="btn-grid"><button cla
 const hoursLine = (p) => {
   const s = status(p);
   if (!HOURS_ON || !db.settings.hours) return '';
-  if (!s) return `<button class="link-btn muted" data-act="hours" data-id="${p.id}" style="font-weight:700;font-size:13px">+ Add opening hours</button>`;
+  if (!s) return `<button class="link-btn muted" data-act="hours" data-id="${esc(p.id)}" style="font-weight:700;font-size:13px">+ Add opening hours</button>`;
   return `<div class="hours ${s.open ? '' : 'closed'}"><span class="dot"></span>${esc(s.text)}</div>`;
 };
 
@@ -443,9 +443,9 @@ const mapApi = (() => {
     pinMap = new Map(list.map(p => [p.id, p]));
     pinsEl.innerHTML = list.map(p => {
       const st = status(p); const closed = p.status === 'spot' && st && !st.open;
-      if (p._friend) return `<div class="pin friend" data-pin="${p.id}"><button class="ring" data-act="pin" data-id="${p.id}" aria-label="${esc(p.name)}, ${esc(p._friend.ownerName || 'a friend')}’s spot"><span class="fr-pin">${esc(((p._friend.ownerName || '?')[0] || '?').toUpperCase())}</span></button><div class="label">${esc(p.name)}</div></div>`;
-      return `<div class="pin ${p.status === 'totry' ? 'totry' : ''} ${closed ? 'closed' : ''} ${selected === p.id ? 'selected' : ''}" data-pin="${p.id}">
-        <button class="ring" data-act="pin" data-id="${p.id}" aria-label="${esc(p.name)}${p.fav ? ', favourite' : ''}">${p.status === 'totry' && !(p.photos && p.photos.length) ? ART.totry : art(p)}</button>
+      if (p._friend) return `<div class="pin friend" data-pin="${esc(p.id)}"><button class="ring" data-act="pin" data-id="${esc(p.id)}" aria-label="${esc(p.name)}, ${esc(p._friend.ownerName || 'a friend')}’s spot"><span class="fr-pin">${esc(((p._friend.ownerName || '?')[0] || '?').toUpperCase())}</span></button><div class="label">${esc(p.name)}</div></div>`;
+      return `<div class="pin ${p.status === 'totry' ? 'totry' : ''} ${closed ? 'closed' : ''} ${selected === p.id ? 'selected' : ''}" data-pin="${esc(p.id)}">
+        <button class="ring" data-act="pin" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${p.fav ? ', favourite' : ''}">${p.status === 'totry' && !(p.photos && p.photos.length) ? ART.totry : art(p)}</button>
         <div class="label ${p.name.length > 28 ? 'wide' : ''}"><span class="lt">${p.fav ? `<span class="lbl-star">${GOLD_STAR}</span>` : ''}${esc(p.name)}</span></div>${closed && selected === p.id ? `<div class="sub">${esc(st.text)}</div>` : ''}</div>`;
     }).join('');
     fitLabels(); if (document.fonts && !fitLabels.fontHook) { fitLabels.fontHook = 1; document.fonts.ready.then(() => { fitLabels(); positionPins(); }); }
@@ -593,9 +593,9 @@ function filterMenu() {
       h += `<button class="${on ? 'on' : ''}" data-act="filt" data-f="restaurant">Restaurants<span style="display:flex;align-items:center;gap:6px">${cuis.length ? `<span class="sub">${cuis.length === 1 ? esc(cuis[0]) : cuis.length + ' cuisines'}</span>` : ''}${f.includes('restaurant') ? ICON.check : ''}<span data-act="cuisines" style="display:flex;padding:8px;margin:-8px">${ui.cuisineOpen ? ICON.chevDown : ICON.chevRight}</span></span></button>`;
       if (ui.cuisineOpen) used.forEach(q => { const o = cuis.includes(q); h += `<button class="indent ${o ? 'on' : ''}" data-act="filt" data-f="cuisine:${esc(q)}">${esc(q)}${o ? ICON.check : ''}</button>`; });
       if (ui.cuisineOpen && !used.length) h += `<button class="indent" disabled><span class="sub">No cuisines saved yet</span></button>`;
-    } else h += `<button class="${on ? 'on' : ''}" data-act="filt" data-f="${c.id}">${c.plural}${on ? ICON.check : ''}</button>`;
+    } else h += `<button class="${on ? 'on' : ''}" data-act="filt" data-f="${esc(c.id)}">${c.plural}${on ? ICON.check : ''}</button>`;
   });
-  if (myLists().length && !ui.world && ui.menu !== 'try') { h += `<div class="sep"></div><div class="menu-head">My lists</div>`; myLists().forEach(l => { const on = f.includes('list:' + l.id); h += `<button class="${on ? 'on' : ''}" data-act="filt" data-f="list:${l.id}"><span style="display:flex;align-items:center;gap:8px"><span>${l.emoji}</span>${esc(l.name)}</span>${on ? ICON.check : ''}</button>`; }); }
+  if (myLists().length && !ui.world && ui.menu !== 'try') { h += `<div class="sep"></div><div class="menu-head">My lists</div>`; myLists().forEach(l => { const on = f.includes('list:' + l.id); h += `<button class="${on ? 'on' : ''}" data-act="filt" data-f="list:${esc(l.id)}"><span style="display:flex;align-items:center;gap:8px"><span>${esc(l.emoji)}</span>${esc(l.name)}</span>${on ? ICON.check : ''}</button>`; }); }
   return h + `</div>`;
 }
 
@@ -628,19 +628,19 @@ const fmtWhen = t => { const d = new Date(t); return d.toLocaleDateString(LOC(),
 function memoryStrip(p) {
   const ms = (p.memories || []).slice().sort((a, b) => b.at - a.at);
   const old = (p.photos || []).map(id => ({ id, at: 0 }));
-  const input = `<input type="file" accept="image/*" multiple hidden data-memory="${p.id}">`;
+  const input = `<input type="file" accept="image/*" multiple hidden data-memory="${esc(p.id)}">`;
   const add = `<label class="ms-add ${ms.length ? '' : 'first'}"><span class="ms-cam">📸</span><span class="ms-txt"><b>${ms.length ? 'Add another' : (p.status === 'totry' ? 'Went? Add a memory' : 'Add a memory')}</b><span>${ms.length ? 'Photo of you here' : 'A photo of you here, saved with the date'}</span></span>${input}</label>`;
   const cov = coverOf(p);
-  const tiles = ms.concat(old).map(m => { const u = photoUrl(m.id); return `<button class="ms-item" data-act="memview" data-id="${p.id}" data-m="${m.id}">${m.id === cov && ms.length > 1 ? '<span class="ms-cov">Thumbnail</span>' : ''}${u ? `<img src="${u}" alt="">` : (m.cloud ? '<span class="mem-gone">Loading…</span>' : '<span class="mem-gone">On another phone</span>')}${m.at ? `<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span>` : ''}</button>`; }).join('');
+  const tiles = ms.concat(old).map(m => { const u = photoUrl(m.id); return `<button class="ms-item" data-act="memview" data-id="${esc(p.id)}" data-m="${esc(m.id)}">${m.id === cov && ms.length > 1 ? '<span class="ms-cov">Thumbnail</span>' : ''}${u ? `<img src="${esc(u)}" alt="">` : (m.cloud ? '<span class="mem-gone">Loading…</span>' : '<span class="mem-gone">On another phone</span>')}${m.at ? `<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span>` : ''}</button>`; }).join('');
   const blank = '';
   return `<div class="ms-wrap"><div class="ms-head"><span>📸 Memories${ms.length ? ' · ' + ms.length : ''}</span>${ms.length ? `<span class="ms-last">Last: ${esc(new Date(ms[0].at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }))}</span>` : ''}</div><div class="ms-strip">${ms.length || old.length ? '' : add}${tiles}${blank}</div></div>`;
 }
 function memoriesHtml(p) {
   const ms = (p.memories || []).slice().sort((a, b) => b.at - a.at);
-  const input = `<input type="file" accept="image/*" multiple hidden data-memory="${p.id}">`;
+  const input = `<input type="file" accept="image/*" multiple hidden data-memory="${esc(p.id)}">`;
   if (!ms.length) return `<label class="mem-cta card"><span class="mem-ic">📸</span><span style="display:flex;flex-direction:column;gap:2px"><b>${p.status === 'totry' ? 'Went here? Add a memory' : 'Been here? Add a memory'}</b><span>A photo of you there, saved with the date and time it was taken.</span></span>${input}</label>`;
   return `<div class="mem"><div class="mem-head"><span>📸 Memories · ${ms.length}</span><label class="link-btn" style="color:var(--blue);cursor:pointer">${ICON.plus}Add${input}</label></div>
-    <div class="mem-strip">${ms.map(m => { const u = photoUrl(m.id); return `<button class="mem-item" data-act="memview" data-id="${p.id}" data-m="${m.id}">${u ? `<img src="${u}" alt="">` : '<span class="mem-gone">Photo on another phone</span>'}<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span></button>`; }).join('')}</div></div>`;
+    <div class="mem-strip">${ms.map(m => { const u = photoUrl(m.id); return `<button class="mem-item" data-act="memview" data-id="${esc(p.id)}" data-m="${esc(m.id)}">${u ? `<img src="${esc(u)}" alt="">` : '<span class="mem-gone">Photo on another phone</span>'}<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span></button>`; }).join('')}</div></div>`;
 }
 // Read when a photo was actually taken (EXIF), so old photos get the right date
 async function photoDate(file) {
@@ -670,7 +670,7 @@ function hereMemoryChip() {
   const near = cityPlaces().filter(p => p.status === 'spot' && dist(p) < 80).sort((a, b) => dist(a) - dist(b))[0];
   if (!near) return '';
   const key = 'sitio.memAsk.' + near.id + '.' + new Date().toDateString(); try { if (localStorage.getItem(key)) return ''; } catch (e) { }
-  return `<div class="mem-chip glass"><label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer"><span style="font-size:18px">📸</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">At <b>${esc(near.name)}</b>? Add a memory</span><input type="file" accept="image/*" multiple hidden data-memory="${near.id}"></label><button class="round" data-act="memchipx" data-id="${near.id}" aria-label="Not now">${ICON.close}</button></div>`;
+  return `<div class="mem-chip glass"><label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer"><span style="font-size:18px">📸</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">At <b>${esc(near.name)}</b>? Add a memory</span><input type="file" accept="image/*" multiple hidden data-memory="${esc(near.id)}"></label><button class="round" data-act="memchipx" data-id="${esc(near.id)}" aria-label="Not now">${ICON.close}</button></div>`;
 }
 function roSheet(p, ro) {
   return `<div class="sheet" role="dialog" aria-label="${esc(p.name)}" data-swipeclose="closeadmin">
@@ -688,30 +688,30 @@ function roSheet(p, ro) {
 }
 function spotSheet(p) {
   const isTry = p.status === 'totry';
-  const more = `<button class="act-more" data-act="more" data-id="${p.id}" aria-label="More">${ICON.dots}</button>`;
+  const more = `<button class="act-more" data-act="more" data-id="${esc(p.id)}" aria-label="More">${ICON.dots}</button>`;
   const tryBtns = isTry && (ui.tab !== 'home' || ui.page);
   const first = tryBtns ? '<span></span>' : isTry
-    ? `<button class="act act-save" data-act="savetry" data-id="${p.id}">${ICON.plus}<span>Save to Spots</span></button>`
-    : `<button class="act ${p.fav ? 'fav-on' : ''}" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}">${p.fav ? GOLD_STAR : ICON.star}<span>Favourite</span></button>`;
+    ? `<button class="act act-save" data-act="savetry" data-id="${esc(p.id)}">${ICON.plus}<span>Save to Spots</span></button>`
+    : `<button class="act ${p.fav ? 'fav-on' : ''}" data-act="fav" data-id="${esc(p.id)}" aria-pressed="${!!p.fav}">${p.fav ? GOLD_STAR : ICON.star}<span>Favourite</span></button>`;
   const cov = coverOf(p), cu = cov && photoUrl(cov);
   const fromMap = ui.tab === 'home' && !ui.page;
   const artBox = cls => `<div class="${cls} ph-tile"><span>${(ICON.cat[catsOf(p)[0]] || ICON.cat.restaurant)}</span></div>`;
-  const metaRow = `<div class="meta meta-edit">${esc(metaLine(p))}<button class="pen" data-act="editcat" data-id="${p.id}" aria-label="Change category">${ICON.pen}</button></div>`;
-  const priceRow = `<div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${p.id}" aria-label="Edit price">${ICON.pen}</button></div>`;
+  const metaRow = `<div class="meta meta-edit">${esc(metaLine(p))}<button class="pen" data-act="editcat" data-id="${esc(p.id)}" aria-label="Change category">${ICON.pen}</button></div>`;
+  const priceRow = `<div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${esc(p.id)}" aria-label="Edit price">${ICON.pen}</button></div>`;
   const head = fromMap
-    ? `<div class="grab"></div><div class="sp-top">${cu ? `<div class="sp-thumb" role="button" data-act="memview" data-id="${p.id}" data-m="${esc(cov)}"><img src="${cu}" alt=""></div>` : artBox('sp-thumb')}<div class="sp-tt"><h2 class="big-name">${esc(p.name)}</h2>${metaRow}${priceRow}</div></div>`
-    : `<div class="sp-hero2">${cu ? `<div class="sp-img" role="button" data-act="memview" data-id="${p.id}" data-m="${esc(cov)}"><img src="${cu}" alt=""></div>` : artBox('sp-img')}<button class="round sp-hb back" data-act="closesheet" aria-label="Back">${ICON.back}</button><button class="round sp-hb x" data-act="closesheet" aria-label="Close">${ICON.close}</button><h2 class="big-name sp-hn">${esc(p.name)}</h2></div><div class="sp-lip"></div>`;
+    ? `<div class="grab"></div><div class="sp-top">${cu ? `<div class="sp-thumb" role="button" data-act="memview" data-id="${esc(p.id)}" data-m="${esc(cov)}"><img src="${esc(cu)}" alt=""></div>` : artBox('sp-thumb')}<div class="sp-tt"><h2 class="big-name">${esc(p.name)}</h2>${metaRow}${priceRow}</div></div>`
+    : `<div class="sp-hero2">${cu ? `<div class="sp-img" role="button" data-act="memview" data-id="${esc(p.id)}" data-m="${esc(cov)}"><img src="${esc(cu)}" alt=""></div>` : artBox('sp-img')}<button class="round sp-hb back" data-act="closesheet" aria-label="Back">${ICON.back}</button><button class="round sp-hb x" data-act="closesheet" aria-label="Close">${ICON.close}</button><h2 class="big-name sp-hn">${esc(p.name)}</h2></div><div class="sp-lip"></div>`;
   return `<div class="sheet ${isTry ? '' : fromMap ? 'sp-sheet sp-map' : 'sp-sheet sp-page'}" role="dialog" aria-label="${esc(p.name)}" ${isTry ? '' : 'data-swipeclose="closesheet"'}>
     ${isTry ? '<div class="grab"></div>' + tryCover(p) : head}
-    ${isTry ? `<div class="name-row sheet-name"><h2 class="big-name">${esc(p.name)}</h2>${isTry ? '<span class="tag">TO TRY</span>' : ''}${isTry ? `<span style="margin-left:auto;flex:none;display:flex;gap:8px;align-items:center"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" style="width:40px;height:40px" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button>${more}</span>` : ''}</div>` : ''}
+    ${isTry ? `<div class="name-row sheet-name"><h2 class="big-name">${esc(p.name)}</h2>${isTry ? '<span class="tag">TO TRY</span>' : ''}${isTry ? `<span style="margin-left:auto;flex:none;display:flex;gap:8px;align-items:center"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" style="width:40px;height:40px" data-act="fav" data-id="${esc(p.id)}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button>${more}</span>` : ''}</div>` : ''}
     ${isTry ? '' : `<div class="act-row">${first}${more}</div>`}
     ${isTry || !fromMap ? metaRow : ''}
     ${p.via ? `<div class="via-line">${ICON.friends}${p.via.id && auth ? `<button class="via-btn" data-act="openfriend" data-id="${esc(p.via.id)}">via <b>${esc(firstOf(p.via.id, p.via.name))}</b>${ICON.chevRight}</button>` : `<span>via <b>${esc(p.via.name)}</b></span>`}${reportLink('Spot from ' + p.via.name + ': ' + p.name)}</div>` : ''}
     ${hoursLine(p)}
     ${isTry || fromMap ? '' : priceRow}
-    ${p.note ? `<button class="note card note-short ${ui.noteOpen === p.id ? 'open' : ''}" data-act="notetoggle" data-id="${p.id}">${esc(p.note)}</button><button class="note-priv" data-act="notepriv" data-id="${p.id}">${p.notePrivate ? ICON.lock + 'Only you can see this note · share with friends' : ICON.friends + 'Friends can see this note · make it private'}</button>` : '<div style="height:12px"></div>'}
+    ${p.note ? `<button class="note card note-short ${ui.noteOpen === p.id ? 'open' : ''}" data-act="notetoggle" data-id="${esc(p.id)}">${esc(p.note)}</button><button class="note-priv" data-act="notepriv" data-id="${esc(p.id)}">${p.notePrivate ? ICON.lock + 'Only you can see this note · share with friends' : ICON.friends + 'Friends can see this note · make it private'}</button>` : '<div style="height:12px"></div>'}
     ${isTry ? '' : memoryStrip(p)}
-    ${tryBtns ? `<div class="btn-grid"><button class="big-btn primary-btn" data-act="savetry" data-id="${p.id}">${ICON.plus}Save to Spots</button>${hasCoords(p) ? `<button class="big-btn sec-btn" data-act="trymapone" data-id="${p.id}">${ICON.map}View on map</button>` : ''}</div>` : isTry ? dirButtons(p) : `<div class="sp-bar"><div class="btn-grid dir-mem">${dirButtons(p)}<label class="big-btn sec-btn mem-btn">📸 Add memory<input type="file" accept="image/*" multiple hidden data-memory="${p.id}"></label></div></div>`}
+    ${tryBtns ? `<div class="btn-grid"><button class="big-btn primary-btn" data-act="savetry" data-id="${esc(p.id)}">${ICON.plus}Save to Spots</button>${hasCoords(p) ? `<button class="big-btn sec-btn" data-act="trymapone" data-id="${esc(p.id)}">${ICON.map}View on map</button>` : ''}</div>` : isTry ? dirButtons(p) : `<div class="sp-bar"><div class="btn-grid dir-mem">${dirButtons(p)}<label class="big-btn sec-btn mem-btn">📸 Add memory<input type="file" accept="image/*" multiple hidden data-memory="${esc(p.id)}"></label></div></div>`}
   </div>`;
 }
 // To try places: same layout as Spots, with the place's picture where memories would be
@@ -722,7 +722,7 @@ function tryCover(p) {
 // Filters as a swipeable row: the filter button (all options, incl. cuisines), Favourites, All, then every category
 function catChips(cats, menu, favOn, favAct) {
   const extra = cats.some(x => x.startsWith('cuisine:') || x.startsWith('detail:'));
-  return `<div class="cat-chips" role="toolbar" aria-label="Filter"><button class="chip ${ui.menu === menu || extra ? 'on' : ''}" data-act="menu" data-menu="${menu}" aria-label="More filters">${ICON.filter}${ICON.chevDown}</button><button class="chip fav-chip ${favOn ? 'on' : ''}" data-act="${favAct}" aria-pressed="${!!favOn}">${favOn ? GOLD_STAR : ICON.star}Favourites</button><button class="chip ${cats.filter(x => x !== 'favs').length ? '' : 'on'}" data-act="filt" data-f="cats-all">All</button>${CATS.map(c => `<button class="chip ${cats.includes(c.id) ? 'on' : ''}" data-act="filt" data-f="${c.id}">${esc(c.plural)}</button>`).join('')}</div>`;
+  return `<div class="cat-chips" role="toolbar" aria-label="Filter"><button class="chip ${ui.menu === menu || extra ? 'on' : ''}" data-act="menu" data-menu="${menu}" aria-label="More filters">${ICON.filter}${ICON.chevDown}</button><button class="chip fav-chip ${favOn ? 'on' : ''}" data-act="${favAct}" aria-pressed="${!!favOn}">${favOn ? GOLD_STAR : ICON.star}Favourites</button><button class="chip ${cats.filter(x => x !== 'favs').length ? '' : 'on'}" data-act="filt" data-f="cats-all">All</button>${CATS.map(c => `<button class="chip ${cats.includes(c.id) ? 'on' : ''}" data-act="filt" data-f="${esc(c.id)}">${esc(c.plural)}</button>`).join('')}</div>`;
 }
 function spotsView() {
   const q = ui.spotsSearch.trim().toLowerCase();
@@ -753,14 +753,14 @@ function spotsView() {
 }
 function listsBody() {
   const ls = myLists();
-  return `<div class="list-grid">${ls.map(l => { const n = l.ids.filter(id => byId(id)).length; return `<button class="list-card card ${isHidden(l) ? 'lc-hidden' : ''}" data-act="openlist" data-id="${l.id}"><span class="lc-emoji">${isHidden(l) ? `<span class="lc-lock">${ICON.lock}</span>` : l.emoji}</span><span class="lc-name">${esc(l.name)}</span><span class="lc-n">${n} ${n === 1 ? 'place' : 'places'}${l.share ? ' · Shared' : ''}</span></button>`; }).join('')}
+  return `<div class="list-grid">${ls.map(l => { const n = l.ids.filter(id => byId(id)).length; return `<button class="list-card card ${isHidden(l) ? 'lc-hidden' : ''}" data-act="openlist" data-id="${esc(l.id)}"><span class="lc-emoji">${isHidden(l) ? `<span class="lc-lock">${ICON.lock}</span>` : l.emoji}</span><span class="lc-name">${esc(l.name)}</span><span class="lc-n">${n} ${n === 1 ? 'place' : 'places'}${l.share ? ' · Shared' : ''}</span></button>`; }).join('')}
     ${myGroups().map(g => `<button class="list-card card lc-group" data-act="opengroup" data-id="${esc(g.id)}"><span class="lc-emoji">${esc(g.emoji)}</span><span class="lc-name">${esc(g.name)}</span><span class="lc-n">${plural((g.items || []).length, 'place')} · ${plural((g.members || []).length, 'person', 'people')}</span><span class="g-stack sm">${(g.members || []).slice(0, 4).map(m => gAv(m, 20)).join('')}</span></button>`).join('')}
     <button class="list-card new" data-act="newlist"><span class="lc-emoji">${ICON.plus}</span><span class="lc-name">New list</span><span class="lc-n">Date spots, rainy days…</span></button></div>
     ${ls.length > 1 ? '' : '<p class="page-sub" style="font-size:13px;line-height:1.45;margin-top:12px">Group places your way. Add any spot or To try place to a list from its page with the ' + ICON.list + ' button.</p>'}`;
 }
 function listAddRows(l, q) {
   const all = db.places.filter(p => !q || (p.name + ' ' + (p.area || '') + ' ' + (db.cities.find(c => c.id === p.cityId) || {}).name).toLowerCase().includes(q));
-  const group = (title, ps) => ps.length ? `<div class="section-label" style="margin:8px 0 6px">${title} · ${ps.length}</div><div class="settings card">${ps.map(p => { const on = l.ids.includes(p.id), c = db.cities.find(x => x.id === p.cityId); return `<button class="set-row" data-act="listaddtoggle" data-id="${p.id}" style="min-height:54px"><span style="display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0"><span style="font-weight:800">${esc(p.name)}</span><span style="font-size:12px;font-weight:600;color:var(--text-2)">${esc([catNames(p), c && c.name].filter(Boolean).join(' · '))}</span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; }).join('')}</div>` : '';
+  const group = (title, ps) => ps.length ? `<div class="section-label" style="margin:8px 0 6px">${title} · ${ps.length}</div><div class="settings card">${ps.map(p => { const on = l.ids.includes(p.id), c = db.cities.find(x => x.id === p.cityId); return `<button class="set-row" data-act="listaddtoggle" data-id="${esc(p.id)}" style="min-height:54px"><span style="display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0"><span style="font-weight:800">${esc(p.name)}</span><span style="font-size:12px;font-weight:600;color:var(--text-2)">${esc([catNames(p), c && c.name].filter(Boolean).join(' · '))}</span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; }).join('')}</div>` : '';
   const html = group('Spots', all.filter(p => p.status === 'spot')) + (isHidden(l) ? group('To try', all.filter(p => p.status === 'totry')) : '');
   return `<div style="max-height:52vh;overflow-y:auto">${html || '<p style="margin:8px 0">No places match.</p>'}</div>`;
 }
@@ -768,8 +768,8 @@ function listPage(l) {
   const ps = l.ids.map(byId).filter(Boolean);
   const byCity = db.cities.map(c => ({ c, ps: ps.filter(p => p.cityId === c.id) })).filter(g => g.ps.length);
   return `<div class="page" style="z-index:15">
-    <div class="page-head" style="justify-content:flex-start"><button class="round sec-btn" style="width:44px;height:44px;flex:none" data-act="closepage" aria-label="Back">${ICON.back}</button>${isHidden(l) ? `<span class="lc-lock sm" style="margin-left:4px">${ICON.lock}</span>` : `<span style="font-size:24px;margin-left:4px">${l.emoji}</span>`}<span style="font-size:22px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.name)}</span></div>
-    <div class="row-btns" style="flex-wrap:nowrap;align-items:center"><button class="pill primary-btn" style="font-weight:800" data-act="listadd" data-id="${l.id}">${ICON.plus}Add</button><button class="pill sec-btn" data-act="listmap" data-id="${l.id}">${ICON.map}Show on map</button>${isHidden(l) ? '' : `<button class="act-more" style="margin-left:auto" data-act="more" data-list="${l.id}" aria-label="More">${ICON.dots}</button>`}</div>
+    <div class="page-head" style="justify-content:flex-start"><button class="round sec-btn" style="width:44px;height:44px;flex:none" data-act="closepage" aria-label="Back">${ICON.back}</button>${isHidden(l) ? `<span class="lc-lock sm" style="margin-left:4px">${ICON.lock}</span>` : `<span style="font-size:24px;margin-left:4px">${esc(l.emoji)}</span>`}<span style="font-size:22px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.name)}</span></div>
+    <div class="row-btns" style="flex-wrap:nowrap;align-items:center"><button class="pill primary-btn" style="font-weight:800" data-act="listadd" data-id="${esc(l.id)}">${ICON.plus}Add</button><button class="pill sec-btn" data-act="listmap" data-id="${esc(l.id)}">${ICON.map}Show on map</button>${isHidden(l) ? '' : `<button class="act-more" style="margin-left:auto" data-act="more" data-list="${esc(l.id)}" aria-label="More">${ICON.dots}</button>`}</div>
     ${isHidden(l) ? `<div class="card note" style="margin:12px 0 4px;display:flex;gap:10px;align-items:flex-start"><span class="lc-lock sm">${ICON.lock}</span><span>Spots here stay on your map and in your lists. Only you can see them: when friends arrive on Sitio, they won’t see anything in this list. Remove a spot from here to unhide it.</span></div>` : ''}
     ${byCity.length ? byCity.map(g => `<div class="section-label" style="margin:12px 0 8px">${esc(g.c.name)} · ${g.ps.length}</div><div class="list card">${g.ps.map(rowSpot).join('')}</div>`).join('') : `<div class="empty card" style="border-radius:20px">${isHidden(l) ? 'Nothing hidden yet.<br>Open a spot, tap ••• → Add to a list, and choose Hidden from friends.' : 'This list is empty.<br>Open any place and tap ' + ICON.list + ' to add it here.'}</div>`}
   </div>`;
@@ -829,7 +829,7 @@ function groupPage(g) {
 }
 function groupAddRows(g, q) {
   const all = db.places.filter(p => !isHiddenPlace(p) && (!q || (p.name + ' ' + (p.area || '') + ' ' + (db.cities.find(c => c.id === p.cityId) || {}).name).toLowerCase().includes(q)));
-  const sec = (title, ps) => ps.length ? `<div class="section-label" style="margin:8px 0 6px">${title} · ${ps.length}</div><div class="settings card">${ps.map(p => { const on = (g.items || []).some(x => gMatch(x, p)), c = db.cities.find(x => x.id === p.cityId); return `<button class="set-row" data-act="groupaddtoggle" data-id="${p.id}" style="min-height:54px"><span style="display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0"><span style="font-weight:800">${esc(p.name)}</span><span style="font-size:12px;font-weight:600;color:var(--text-2)">${esc([catNames(p), c && c.name].filter(Boolean).join(' · '))}</span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; }).join('')}</div>` : '';
+  const sec = (title, ps) => ps.length ? `<div class="section-label" style="margin:8px 0 6px">${title} · ${ps.length}</div><div class="settings card">${ps.map(p => { const on = (g.items || []).some(x => gMatch(x, p)), c = db.cities.find(x => x.id === p.cityId); return `<button class="set-row" data-act="groupaddtoggle" data-id="${esc(p.id)}" style="min-height:54px"><span style="display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0"><span style="font-weight:800">${esc(p.name)}</span><span style="font-size:12px;font-weight:600;color:var(--text-2)">${esc([catNames(p), c && c.name].filter(Boolean).join(' · '))}</span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; }).join('')}</div>` : '';
   const html = sec('Spots', all.filter(p => p.status === 'spot')) + sec('To try', all.filter(p => p.status === 'totry'));
   return `<div style="max-height:52vh;overflow-y:auto">${html || '<p style="margin:8px 0">No places match.</p>'}</div>`;
 }
@@ -843,11 +843,11 @@ function friendPicks(sel, skip) {
 function openListsTab() { ui.tab = 'spots'; ui.spotsView = 'lists'; ui.page = null; ui.sheet = null; ui.dialog = null; render(); loadGroups(); }
 function rowSpot(p) {
   const s = status(p);
-  return `<div class="swipe" data-swipe="${p.id}"><div class="acts"><div class="save"></div><div class="del">Delete${ICON.bin}</div></div>
-    <div class="fg"><div class="thumb" data-act="open" data-id="${p.id}">${art(p)}</div>
-      <div class="row-main" data-act="open" data-id="${p.id}"><span class="row-name">${esc(p.name)}${p.status === 'totry' ? ' <span class="tag" style="font-size:9px;padding:2px 6px;vertical-align:middle">TO TRY</span>' : ''}</span><span class="row-meta">${esc([p.cuisine || '', p.area, ui.globe && cityOf(p) ? cityOf(p).name : '', fmtDist(dist(p))].filter(Boolean).join(' · '))}</span>
+  return `<div class="swipe" data-swipe="${esc(p.id)}"><div class="acts"><div class="save"></div><div class="del">Delete${ICON.bin}</div></div>
+    <div class="fg"><div class="thumb" data-act="open" data-id="${esc(p.id)}">${art(p)}</div>
+      <div class="row-main" data-act="open" data-id="${esc(p.id)}"><span class="row-name">${esc(p.name)}${p.status === 'totry' ? ' <span class="tag" style="font-size:9px;padding:2px 6px;vertical-align:middle">TO TRY</span>' : ''}</span><span class="row-meta">${esc([p.cuisine || '', p.area, ui.globe && cityOf(p) ? cityOf(p).name : '', fmtDist(dist(p))].filter(Boolean).join(' · '))}</span>
         <span class="row-line ${s && !s.open ? 'closed' : ''}">${s ? `<span class="dot"></span>${esc(s.text.replace('Open · until', 'Until').replace('Closed · opens', 'Opens'))}<span style="color:#6A6A72">·</span>` : ''}${priceHtml(p.price, p)}</span></div>
-      <div class="mini-btns"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button><a class="round sec-btn mini" href="${db.settings.dirApp === 'apple' ? aLink(p) : gLink(p)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(p.name)}">${ICON.nav}</a></div></div></div>`;
+      <div class="mini-btns"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" data-act="fav" data-id="${esc(p.id)}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button><a class="round sec-btn mini" href="${db.settings.dirApp === 'apple' ? aLink(p) : gLink(p)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(p.name)}">${ICON.nav}</a></div></div></div>`;
 }
 
 function tryView() {
@@ -856,10 +856,10 @@ function tryView() {
   const isNew = p => p.sentNew && Date.now() - p.sentNew < 7 * 864e5;
   list.sort(ui.tryNewest ? (a, b) => b.addedAt - a.addedAt : (a, b) => dist(a) - dist(b));
   list.sort((a, b) => (isNew(b) ? b.sentNew : 0) - (isNew(a) ? a.sentNew : 0));
-  const rows = list.map(p => `<div class="swipe" data-swipe="${p.id}" data-try="1"><div class="acts"><div class="save">${ICON.check}Save</div><div class="del">Delete${ICON.bin}</div></div>
-    <div class="fg"><div class="thumb" data-act="showtry" data-id="${p.id}" style="width:58px;height:58px">${p.photos && p.photos.length ? art(p) : tileArt(p)}</div>
-      <div class="row-main" data-act="showtry" data-id="${p.id}"><span class="row-name">${esc(p.name)}${isNew(p) && p.via ? ` <span class="new-pill">From ${esc(firstOf(p.via.id, p.via.name))}</span>` : ''}</span><span class="row-meta">${esc(metaLine(p))}</span>${p.note ? `<span class="row-note">${esc(p.note)}</span>` : ''}</div>
-      <div class="mini-btns"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button><a class="round sec-btn mini" href="${db.settings.dirApp === 'apple' ? aLink(p) : gLink(p)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(p.name)}">${ICON.nav}</a><button class="round x-btn mini" data-act="del" data-id="${p.id}" aria-label="Remove ${esc(p.name)}" style="color:var(--coral-soft)">${ICON.close}</button></div></div></div>`).join('');
+  const rows = list.map(p => `<div class="swipe" data-swipe="${esc(p.id)}" data-try="1"><div class="acts"><div class="save">${ICON.check}Save</div><div class="del">Delete${ICON.bin}</div></div>
+    <div class="fg"><div class="thumb" data-act="showtry" data-id="${esc(p.id)}" style="width:58px;height:58px">${p.photos && p.photos.length ? art(p) : tileArt(p)}</div>
+      <div class="row-main" data-act="showtry" data-id="${esc(p.id)}"><span class="row-name">${esc(p.name)}${isNew(p) && p.via ? ` <span class="new-pill">From ${esc(firstOf(p.via.id, p.via.name))}</span>` : ''}</span><span class="row-meta">${esc(metaLine(p))}</span>${p.note ? `<span class="row-note">${esc(p.note)}</span>` : ''}</div>
+      <div class="mini-btns"><button class="round sec-btn mini star-btn ${p.fav ? 'on' : ''}" data-act="fav" data-id="${esc(p.id)}" aria-pressed="${!!p.fav}" aria-label="${p.fav ? 'Remove from favourites' : 'Add to favourites'}">${p.fav ? GOLD_STAR : ICON.star}</button><a class="round sec-btn mini" href="${db.settings.dirApp === 'apple' ? aLink(p) : gLink(p)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(p.name)}">${ICON.nav}</a><button class="round x-btn mini" data-act="del" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}" style="color:var(--coral-soft)">${ICON.close}</button></div></div></div>`).join('');
   return `<div class="page">
     <div class="page-head head2"><div><h1 class="page-title">To try</h1><div class="page-sub">${list.length} ${list.length === 1 ? 'place' : 'places'} ${ui.globe ? 'worldwide' : 'in ' + esc(city().name)}</div></div>
       <div style="display:flex;gap:8px;align-items:center"><button class="pill sec-btn" style="height:44px" data-act="cities">${esc(cityLabel())}${ICON.chevDown}</button><button class="pill coral-btn" style="height:44px;font-weight:800" data-act="add">${ICON.plus}Add</button></div></div>
@@ -891,11 +891,11 @@ function recapLine() {
   const unseen = ready.filter(p => !recapSeen(p) && Date.now() - releaseAt(p) < 30 * 864e5)[0];
   const r = next && new Date(releaseAt(next));
   const sub = unseen ? recapName(unseen) + ' is ready' : ready.length ? (next ? 'New recap ' + inDays(r) : plural(ready.length, 'recap') + ' to watch again') : next ? 'Your first recap ' + inDays(r) : 'Add photo memories to get one';
-  return `<button class="you-recap ${unseen ? 'new' : ''}" data-act="${unseen ? 'recapshow' : 'allrecaps'}" ${unseen ? `data-y="${unseen.y}" data-k="${unseen.k}" data-loc=""` : ''}><span class="yr-ic">📸</span><span class="yr-txt"><b>Memory recaps</b><span>${esc(sub)}</span></span>${unseen ? '<span class="yr-new">New</span>' : ''}${ICON.chevRight}</button>`;
+  return `<button class="you-recap ${unseen ? 'new' : ''}" data-act="${unseen ? 'recapshow' : 'allrecaps'}" ${unseen ? `data-y="${unseen.y}" data-k="${esc(unseen.k)}" data-loc=""` : ''}><span class="yr-ic">📸</span><span class="yr-txt"><b>Memory recaps</b><span>${esc(sub)}</span></span>${unseen ? '<span class="yr-new">New</span>' : ''}${ICON.chevRight}</button>`;
 }
 function settingsPage() {
   const all = db.places; const u = db.user;
-  const av = u.photo && photoUrl(u.photo) ? `<img src="${photoUrl(u.photo)}" alt="">` : (u.avatar ? `<img src="${u.avatar}" alt="">` : esc((u.name || 'You')[0].toUpperCase()));
+  const av = u.photo && photoUrl(u.photo) ? `<img src="${esc(photoUrl(u.photo))}" alt="">` : (u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : esc((u.name || 'You')[0].toUpperCase()));
   const row = (label, val, act) => `<button class="set-row" data-act="${act}"><span>${label}</span><span class="val">${val}${ICON.chevRight}</span></button>`;
   const tog = (label, sub, key) => `<div class="set-row"><span style="display:flex;flex-direction:column;gap:2px"><span>${label}</span>${sub ? `<span style="font-size:12px;font-weight:600;color:var(--text-2)">${sub}</span>` : ''}</span><button class="toggle ${db.settings[key] ? 'on' : ''}" data-act="toggle" data-key="${key}" aria-pressed="${!!db.settings[key]}" aria-label="${label}"></button></div>`;
   return `<div class="page" style="z-index:14">
@@ -968,7 +968,7 @@ function citiesPage() {
     ${ui.cityQ ? '' : `<div class="settings card" style="margin-bottom:16px"><button class="set-row" data-act="pickworld" style="min-height:72px;${ui.globe ? 'background:rgba(var(--fg),0.05)' : ''}"><span style="display:flex;align-items:center;gap:14px"><span class="avatar globe-av">${ICON.globe}</span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:17px;font-weight:800">Worldwide</span><span style="font-size:13px;font-weight:600;color:var(--text-2)">${plural(db.places.filter(p => p.status === 'spot').length, 'spot')} · ${db.places.filter(p => p.status === 'totry').length} to try · ${plural(db.cities.filter(c => db.places.some(p => p.cityId === c.id)).length, 'city', 'cities')}</span></span></span>${ui.globe ? `<span style="color:var(--green);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800">Current${ICON.check}</span>` : ''}</button></div>`}
     <div class="section-label" style="margin-bottom:8px">Your cities</div>
     <div class="settings card">${(ui.cityQ ? cityFilter(db.cities, ui.cityQ) : db.cities.slice().sort((x, y) => (y.id === db.currentCityId ? 1 : 0) - (x.id === db.currentCityId ? 1 : 0) || (y.usedAt || 0) - (x.usedAt || 0))).map(c => { const n = db.places.filter(p => p.cityId === c.id); const curr = !ui.globe && c.id === db.currentCityId;
-      return `<button class="set-row" data-act="pickcity" data-id="${c.id}" style="min-height:72px;${curr ? 'background:rgba(var(--fg),0.05)' : ''}"><span style="display:flex;align-items:center;gap:14px">${cityAv(c)}<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:17px;font-weight:800">${esc(c.name)}</span><span style="font-size:13px;font-weight:600;color:var(--text-2)">${esc(c.country || '')} · ${plural(n.filter(p => p.status === 'spot').length, 'spot')} · ${n.filter(p => p.status === 'totry').length} to try · ${esc(c.currency)}</span></span></span>${curr ? `<span style="color:var(--green);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800">Current${ICON.check}</span>` : ''}</button>`; }).join('')}
+      return `<button class="set-row" data-act="pickcity" data-id="${esc(c.id)}" style="min-height:72px;${curr ? 'background:rgba(var(--fg),0.05)' : ''}"><span style="display:flex;align-items:center;gap:14px">${cityAv(c)}<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:17px;font-weight:800">${esc(c.name)}</span><span style="font-size:13px;font-weight:600;color:var(--text-2)">${esc(c.country || '')} · ${plural(n.filter(p => p.status === 'spot').length, 'spot')} · ${n.filter(p => p.status === 'totry').length} to try · ${esc(c.currency)}</span></span></span>${curr ? `<span style="color:var(--green);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800">Current${ICON.check}</span>` : ''}</button>`; }).join('')}
       <button class="set-row" data-act="addcity" style="min-height:64px"><span style="display:flex;align-items:center;gap:14px"><span class="avatar" style="width:48px;height:48px;border-radius:14px;background:transparent;border:1.5px dashed rgba(var(--fg),0.28)">${ICON.plus}</span><span style="font-size:16px;font-weight:800">Add a city or town</span></span></button></div>
     <p class="page-sub" style="font-size:13px;line-height:1.45;margin-top:10px">Each city keeps its own Spots and To try lists. Prices use that city's currency.</p>
     ${cityCredits()}
@@ -977,7 +977,7 @@ function citiesPage() {
 
 function profilePage() {
   if (!auth) return authPage();
-  const u = db.user; const av = u.photo && photoUrl(u.photo) ? `<img src="${photoUrl(u.photo)}" alt="">` : (u.avatar ? `<img src="${u.avatar}" alt="">` : esc((u.name || 'You')[0].toUpperCase()));
+  const u = db.user; const av = u.photo && photoUrl(u.photo) ? `<img src="${esc(photoUrl(u.photo))}" alt="">` : (u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : esc((u.name || 'You')[0].toUpperCase()));
   return `<div class="page" style="z-index:15">
     <div class="page-head" style="justify-content:flex-start"><button class="round sec-btn" style="width:44px;height:44px" data-act="closepage" aria-label="Back">${ICON.back}</button><span style="font-size:22px;font-weight:800">Account details</span></div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin:18px 0 22px">${zoomAv(u.photo && photoUrl(u.photo) ? photoUrl(u.photo) : u.avatar, u.name || 'You', 104, 'border-radius:52px;font-size:42px')}
@@ -1141,7 +1141,7 @@ function recapList(loc, year) {
 }
 function recapSoonRows() {
   const now = new Date(), cur = recapPer(now.getFullYear(), Math.floor(now.getMonth() / 2)), yr = recapYear(now.getFullYear());
-  return [cur, yr].filter(p => releaseAt(p) > Date.now()).map(p => { const r = new Date(releaseAt(p)); const label = `<span>${esc(recapName(p))}</span><span class="val">Releasing ${ordinal(r.getDate())} ${MONTH_NAMES[r.getMonth()].slice(0, 3)}</span>`; return isAdmin && recapItems(p).length ? `<button class="set-row rc-soon admin" data-act="recapshow" data-y="${p.y}" data-k="${p.k}">${label}</button>` : `<div class="set-row rc-soon">${label}</div>`; }).join('');
+  return [cur, yr].filter(p => releaseAt(p) > Date.now()).map(p => { const r = new Date(releaseAt(p)); const label = `<span>${esc(recapName(p))}</span><span class="val">Releasing ${ordinal(r.getDate())} ${MONTH_NAMES[r.getMonth()].slice(0, 3)}</span>`; return isAdmin && recapItems(p).length ? `<button class="set-row rc-soon admin" data-act="recapshow" data-y="${p.y}" data-k="${esc(p.k)}">${label}</button>` : `<div class="set-row rc-soon">${label}</div>`; }).join('');
 }
 // Festive background behind a recap: fireworks + sparkles for the year, soft seasonal glow for two-month ones
 const SEASON = [['#9CC8FF', '#FFE2A8'], ['#FF9EC4', '#9BE3A8'], ['#FFD66B', '#FFB36B'], ['#FFB44D', '#3FC6D9'], ['#F5A03D', '#C2582E'], ['#8FD8FF', '#D9F2FF']];
@@ -1174,7 +1174,7 @@ function recapBg(per, el = 0) {
   ][per.k] || { cls: '', html: '' };
   return `<div class="rc-bg ${theme.cls}" aria-hidden="true" style="--c1:${c1};--c2:${c2};--el:${el}ms">${theme.html}<div class="spk">${sparks}</div></div>`;
 }
-const recapRow = (p, loc) => `<button class="set-row" data-act="recapshow" data-y="${p.y}" data-k="${p.k}" data-loc="${esc(loc || '')}"><span>${esc(recapName(p))}</span><span class="val">${plural(recapItems(p, loc).length, 'memory', 'memories')}${ICON.chevRight}</span></button>`;
+const recapRow = (p, loc) => `<button class="set-row" data-act="recapshow" data-y="${p.y}" data-k="${esc(p.k)}" data-loc="${esc(loc || '')}"><span>${esc(recapName(p))}</span><span class="val">${plural(recapItems(p, loc).length, 'memory', 'memories')}${ICON.chevRight}</span></button>`;
 function recapsPage() {
   const f = ui.recapF || (ui.recapF = { y: String(new Date().getFullYear()), loc: '' });
   const ats = db.places.flatMap(p => (p.memories || []).map(m => m.at)).filter(Boolean);
@@ -1200,10 +1200,10 @@ function recapStack(per, loc, big) {
   const now = Date.now(), out = releaseAt(per) <= now, items = recapItems(per, loc), pics = items.map(x => memUrl(x.m)).filter(Boolean).slice(0, 4);
   const label = per.year ? String(per.y) : esc(per.label.replace(/([A-Z][a-z]{2})[a-z]+/g, '$1')).replace(' / ', '<br>');
   const isNew = out && items.length && !recapSeen(per) && now - releaseAt(per) < 30 * 864e5;
-  const card = (src, k, front) => `<div class="rc-card ${front ? 'front' : 'back'}" ${front ? '' : `style="--r:${[-9, 9, -4][k]}deg;--x:${[-30, 30, 0][k] * (big ? 1.2 : 1)}px;--y:${[8, 12, 18][k]}px;--d:${.05 + k * .05}s"`}>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}</div>`;
+  const card = (src, k, front) => `<div class="rc-card ${front ? 'front' : 'back'}" ${front ? '' : `style="--r:${[-9, 9, -4][k]}deg;--x:${[-30, 30, 0][k] * (big ? 1.2 : 1)}px;--y:${[8, 12, 18][k]}px;--d:${.05 + k * .05}s"`}>${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</div>`;
   const backs = (pics.length > 1 ? pics.slice(1) : [null, null]).slice(0, 3).map((u, k) => card(u, k)).reverse().join('');
   const sub = !out ? (per.year ? 'Your year · ' : '') + 'Coming ' + inDays(releaseAt(per)) : plural(items.length, 'memory', 'memories');
-  return `<div class="gx ${big ? 'year' : ''} ${out ? '' : 'soon'}"><button class="gx-stack" ${out && items.length ? `data-act="recapshow" data-y="${per.y}" data-k="${per.k}" data-loc="${esc(loc || '')}"` : `data-act="recapsoon" data-v="${esc(sub)}"`} aria-label="${esc(per.label)}">${backs}${card(pics[0], 0, true)}<span class="gx-label">${label}</span>${isNew ? '<span class="gx-new">New</span>' : ''}</button><span class="gx-sub">${esc(sub)}</span></div>`;
+  return `<div class="gx ${big ? 'year' : ''} ${out ? '' : 'soon'}"><button class="gx-stack" ${out && items.length ? `data-act="recapshow" data-y="${per.y}" data-k="${esc(per.k)}" data-loc="${esc(loc || '')}"` : `data-act="recapsoon" data-v="${esc(sub)}"`} aria-label="${esc(per.label)}">${backs}${card(pics[0], 0, true)}<span class="gx-label">${label}</span>${isNew ? '<span class="gx-new">New</span>' : ''}</button><span class="gx-sub">${esc(sub)}</span></div>`;
 }
 function recapGrid(f, years) {
   const now = Date.now(), ys = f.y ? [+f.y] : years;
@@ -1231,7 +1231,7 @@ function recapCal(f, years) {
     const first = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate();
     let g = ''; for (let i = 0; i < first; i++) g += '<span></span>';
     for (let d = 1; d <= n; d++) { const list = byDay[d]; const u = list && list.map(x => memUrl(x.m)).find(Boolean);
-      g += list ? `<button class="rcal-d on" data-act="rcday" data-y="${y}" data-mo="${mo}" data-d="${d}" aria-label="${esc(plural(list.length, 'memory', 'memories'))}">${u ? `<img src="${u}" alt="" loading="lazy">` : ''}<span>${d}</span>${list.length > 1 ? `<i>${list.length}</i>` : ''}</button>` : `<span class="rcal-d">${d}</span>`; }
+      g += list ? `<button class="rcal-d on" data-act="rcday" data-y="${y}" data-mo="${mo}" data-d="${d}" aria-label="${esc(plural(list.length, 'memory', 'memories'))}">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}<span>${d}</span>${list.length > 1 ? `<i>${list.length}</i>` : ''}</button>` : `<span class="rcal-d">${d}</span>`; }
     const name = new Date(y, mo, 1).toLocaleDateString(LOC(), { month: 'long', year: 'numeric' });
     h += `<div class="rcal-mo">${esc(name.charAt(0).toUpperCase() + name.slice(1))}</div><div class="rcal-grid rcal-wk">${wk.map(w => `<span>${esc(w)}</span>`).join('')}</div><div class="rcal-grid">${g}</div>`;
   } });
@@ -1244,7 +1244,7 @@ function dayPhotos(d) {
     return { name: x.p.name, sub: [c, fmtWhen(x.m.at)].filter(Boolean).join(' · '), w: w ? '👥 ' + w : '' }; };
   const k = Math.min(d.k || 0, items.length - 1), m0 = meta(items[k]);
   return `<div class="dialog-scrim" data-act="closedialog" style="background:rgba(0,0,0,0.9)"></div><div class="mem-view" role="dialog" aria-label="Memories" data-swipedown="1">
-    <div class="mv-strip dp-strip" data-start="${k}">${items.map(x => { const u = memUrl(x.m), mt = meta(x); return `<div class="mv-slide" data-name="${esc(mt.name)}" data-sub="${esc(mt.sub)}" data-w="${esc(mt.w)}">${u ? `<img src="${u}" alt="">` : `<div class="mem-gone" style="height:260px;width:100%">${x.m.cloud || x.owner ? 'Loading…' : 'This photo is on another phone'}</div>`}</div>`; }).join('')}</div>
+    <div class="mv-strip dp-strip" data-start="${k}">${items.map(x => { const u = memUrl(x.m), mt = meta(x); return `<div class="mv-slide" data-name="${esc(mt.name)}" data-sub="${esc(mt.sub)}" data-w="${esc(mt.w)}">${u ? `<img src="${esc(u)}" alt="">` : `<div class="mem-gone" style="height:260px;width:100%">${x.m.cloud || x.owner ? 'Loading…' : 'This photo is on another phone'}</div>`}</div>`; }).join('')}</div>
     ${items.length > 1 ? `<div class="mv-count">${items.map((x, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     <div class="mem-meta"><div><b class="dp-name">${esc(m0.name)}</b><span class="dp-sub">${esc(m0.sub)}</span><em class="dp-w">${esc(m0.w)}</em></div></div></div><button class="round sec-btn mv-x" data-act="closedialog" aria-label="Close">${ICON.close}</button>`;
 }
@@ -1253,7 +1253,7 @@ function rcDaySheet(d) {
   const title = new Date(start).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
   const row = (x, i) => { const u = memUrl(x.m), c = x.p._cityName || (cityOf(x.p) || {}).name || '', time = new Date(x.m.at).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
     const w = x.owner ? `from ${firstOf(x.owner, x.from)}` : (memWith(x.m).length ? 'with ' + withText(memWith(x.m)) : '');
-    return `<button class="rcd-row" ${x.owner ? (u ? `data-act="frphoto" data-src="${esc(u)}"` : '') : `data-act="rcdopen" data-id="${esc(x.p.id)}" data-m="${esc(x.m.id)}"`}><span class="rcd-th">${u ? `<img src="${u}" alt="">` : '📸'}</span><span><b>${esc(x.p.name)}</b><small>${esc([c, time].filter(Boolean).join(' · '))}</small>${w ? `<em>👥 ${esc(w)}</em>` : ''}</span></button>`; };
+    return `<button class="rcd-row" ${x.owner ? (u ? `data-act="frphoto" data-src="${esc(u)}"` : '') : `data-act="rcdopen" data-id="${esc(x.p.id)}" data-m="${esc(x.m.id)}"`}><span class="rcd-th">${u ? `<img src="${esc(u)}" alt="">` : '📸'}</span><span><b>${esc(x.p.name)}</b><small>${esc([c, time].filter(Boolean).join(' · '))}</small>${w ? `<em>👥 ${esc(w)}</em>` : ''}</span></button>`; };
   return `<div class="dialog-scrim" data-act="closedialog"></div><div class="sheet rcd-sheet" role="dialog" aria-label="${esc(title)}" data-swipeclose="closedialog"><div class="grab"></div><button class="round sec-btn sheet-x right" data-act="closedialog" aria-label="Close">${ICON.close}</button><div class="rcd-day">${esc(title.toUpperCase())}</div><div class="rcd-n">${esc(plural(items.length, 'memory', 'memories'))}</div>${items.map(row).join('')}</div>`;
 }
 function showLevelUp(i, demo) {
@@ -1439,7 +1439,7 @@ function adminPage() {
   const cnt = (d, st) => ((d && d.places) || []).filter(p => p.status === st).length;
   return `<div class="page" style="z-index:15">${head}
     <p class="page-sub" style="margin-bottom:14px">${users.length} ${users.length === 1 ? 'account' : 'accounts'} · only you can see this</p>
-    <div class="settings card">${users.map(u => `<button class="set-row" data-act="adminuser" data-id="${esc(u.user_id)}" style="min-height:72px"><span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="avatar" style="width:44px;height:44px;border-radius:22px;font-size:17px;flex:none">${u.data && u.data.user && u.data.user.avatar && /^data:image\//.test(u.data.user.avatar) ? `<img src="${u.data.user.avatar}" alt="">` : esc(((u.data && u.data.user && u.data.user.name) || u.email || '?')[0].toUpperCase())}</span><span style="display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0"><span style="font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis">${esc((u.data && u.data.user && u.data.user.name) || 'No username yet')}</span><span style="font-size:12px;font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis">${esc(u.email || '(no email)')}</span><span style="font-size:12px;font-weight:600;color:var(--text-3)">Joined ${fmtDate(u.created_at)} · ${u.data ? cnt(u.data, 'spot') + (cnt(u.data, 'spot') === 1 ? ' spot · ' : ' spots · ') + cnt(u.data, 'totry') + ' to try · ' + ((u.data.cities || []).length) + ((u.data.cities || []).length === 1 ? ' city' : ' cities') : 'nothing synced yet'}</span></span></span><span class="val">${ICON.chevRight}</span></button>`).join('')}</div>
+    <div class="settings card">${users.map(u => `<button class="set-row" data-act="adminuser" data-id="${esc(u.user_id)}" style="min-height:72px"><span style="display:flex;align-items:center;gap:12px;min-width:0"><span class="avatar" style="width:44px;height:44px;border-radius:22px;font-size:17px;flex:none">${u.data && u.data.user && u.data.user.avatar && /^data:image\//.test(u.data.user.avatar) ? `<img src="${esc(u.data.user.avatar)}" alt="">` : esc(((u.data && u.data.user && u.data.user.name) || u.email || '?')[0].toUpperCase())}</span><span style="display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0"><span style="font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis">${esc((u.data && u.data.user && u.data.user.name) || 'No username yet')}</span><span style="font-size:12px;font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis">${esc(u.email || '(no email)')}</span><span style="font-size:12px;font-weight:600;color:var(--text-3)">Joined ${fmtDate(u.created_at)} · ${u.data ? cnt(u.data, 'spot') + (cnt(u.data, 'spot') === 1 ? ' spot · ' : ' spots · ') + cnt(u.data, 'totry') + ' to try · ' + ((u.data.cities || []).length) + ((u.data.cities || []).length === 1 ? ' city' : ' cities') : 'nothing synced yet'}</span></span></span><span class="val">${ICON.chevRight}</span></button>`).join('')}</div>
   </div>`;
 }
 function adminUserPage(id, cityId) {
@@ -1489,18 +1489,18 @@ function spotPage(p, ro) {
       ${dirButtons(p)}
     </div></div>`;
   const photos = (p.photos || []);
-  const strip = photos.map((id, i) => { const u = photoUrl(id); return `<div style="height:72px;border-radius:12px;overflow:hidden;background:var(--surface)">${u ? `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}</div>`; }).join('');
+  const strip = photos.map((id, i) => { const u = photoUrl(id); return `<div style="height:72px;border-radius:12px;overflow:hidden;background:var(--surface)">${u ? `<img src="${esc(u)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}</div>`; }).join('');
   return `<div class="page" style="z-index:15;padding-bottom:calc(var(--safe-bottom) + 30px)">
-    <div class="hero">${art(p)}<div class="hero-btns"><button class="round glass" data-act="closepage" aria-label="Back">${ICON.back}</button><div><button class="round glass" data-act="share" data-id="${p.id}" aria-label="Share">${ICON.share}</button><button class="round glass" data-act="del" data-id="${p.id}" aria-label="Delete" style="color:var(--coral-soft)">${ICON.bin}</button></div></div></div>
+    <div class="hero">${art(p)}<div class="hero-btns"><button class="round glass" data-act="closepage" aria-label="Back">${ICON.back}</button><div><button class="round glass" data-act="share" data-id="${esc(p.id)}" aria-label="Share">${ICON.share}</button><button class="round glass" data-act="del" data-id="${esc(p.id)}" aria-label="Delete" style="color:var(--coral-soft)">${ICON.bin}</button></div></div></div>
     <div class="spot-body">
       <h1 class="big-name" style="font-size:30px">${esc(p.name)}</h1>
-      <div class="meta meta-edit">${esc(metaLine(p))}<button class="pen" data-act="editcat" data-id="${p.id}" aria-label="Change category">${ICON.pen}</button></div>
+      <div class="meta meta-edit">${esc(metaLine(p))}<button class="pen" data-act="editcat" data-id="${esc(p.id)}" aria-label="Change category">${ICON.pen}</button></div>
       ${hoursLine(p)}
-      <div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${p.id}" aria-label="Edit price">${ICON.pen}</button></div>
+      <div class="price-line">${priceHtml(p.price, p)}${PRICE_WORDS[p.price] || (catsOf(p).includes('chill') ? 'Free' : '')}<button class="pen" data-act="editprice" data-id="${esc(p.id)}" aria-label="Edit price">${ICON.pen}</button></div>
       ${p.note ? `<div class="note card">${esc(p.note)}</div>` : '<div style="height:16px"></div>'}
       ${memoriesHtml(p)}
       <div class="section-label" style="margin-bottom:8px">Photos</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px">${strip}<label class="add-photo" style="height:72px;border-radius:12px;cursor:pointer">${ICON.plus}<input type="file" accept="image/*" hidden data-photo="${p.id}"></label></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px">${strip}<label class="add-photo" style="height:72px;border-radius:12px;cursor:pointer">${ICON.plus}<input type="file" accept="image/*" hidden data-photo="${esc(p.id)}"></label></div>
       ${dirButtons(p)}
     </div></div>`;
 }
@@ -1508,7 +1508,7 @@ function spotPage(p, ro) {
 function addSheet() {
   const a = ui.add;
   const cuisineChips = detailChips(catsOf(a), cuisList(a), 'addcuisine');
-  const pics = a.photos.map((id, i) => `<div style="height:76px;border-radius:14px;overflow:hidden;position:relative"><img src="${photoUrl(id)}" alt="" style="width:100%;height:100%;object-fit:cover"><button class="round" data-act="addrmphoto" data-i="${i}" aria-label="Remove photo" style="position:absolute;top:4px;right:4px;width:28px;height:28px;background:rgba(0,0,0,.6);border:0">${ICON.close}</button></div>`).join('');
+  const pics = a.photos.map((id, i) => `<div style="height:76px;border-radius:14px;overflow:hidden;position:relative"><img src="${esc(photoUrl(id))}" alt="" style="width:100%;height:100%;object-fit:cover"><button class="round" data-act="addrmphoto" data-i="${i}" aria-label="Remove photo" style="position:absolute;top:4px;right:4px;width:28px;height:28px;background:rgba(0,0,0,.6);border:0">${ICON.close}</button></div>`).join('');
   return `<div class="sheet" role="dialog" aria-label="Add a spot" style="max-height:94%">
     <div class="grab"></div>
     <div class="name-row"><div><div class="muted" style="font-size:13px;font-weight:700">Add a spot</div><div style="font-size:22px;font-weight:800">${esc(a.name || 'New place')}</div></div><button class="round sec-btn" style="width:44px;height:44px" data-act="closesheet" aria-label="Close">${ICON.close}</button></div>
@@ -1517,7 +1517,7 @@ function addSheet() {
       <div id="suggest"></div></div>
     <div class="loc-line">${a.googleId ? `<span class="muted">✓ Location from Google</span><button class="link-btn" data-act="droppin">${ICON.pin}Move pin</button>` : a.custom ? `<span style="color:var(--green)">✓ Pin dropped</span><button class="link-btn" data-act="droppin">${ICON.pin}Move pin</button></div><div class="muted" style="font-size:12px;font-weight:600;margin-top:2px">Tap × to remove the pin and search Google instead` : `<span class="muted">Not on Google Maps?</span><button class="link-btn" data-act="droppin">${ICON.pin}Drop a pin</button>`}</div>
     <label class="field-label">Category</label>
-    <div class="cat-grid">${CATS.map(c => `<button class="sec-btn ${catsOf(a).includes(c.id) ? 'on' : ''}" data-act="addcat" data-v="${c.id}" aria-pressed="${catsOf(a).includes(c.id)}">${ICON.cat[c.id]}${c.name}</button>`).join('')}</div>
+    <div class="cat-grid">${CATS.map(c => `<button class="sec-btn ${catsOf(a).includes(c.id) ? 'on' : ''}" data-act="addcat" data-v="${esc(c.id)}" aria-pressed="${catsOf(a).includes(c.id)}">${ICON.cat[c.id]}${c.name}</button>`).join('')}</div>
     <button class="cat-multi ck ${a.multi || catsOf(a).length > 1 ? 'on' : ''}" data-act="addmulti" role="checkbox" aria-checked="${a.multi || catsOf(a).length > 1 ? 'true' : 'false'}"><b>${ICON.check}</b>Select multiple</button>
     ${cuisineChips}
     <label class="field-label">Memories</label>
@@ -1660,14 +1660,14 @@ function dialogView() {
     const who = d.shared ? (d.shared.f ? esc(d.shared.f) + '’s ' : 'A friend’s ') : '';
     const head = `<div class="rc-head"><div class="rc-k">${d.shared ? who + (d.per.year ? 'year in Sitio' : 'recap') : d.per.year ? 'Your year in Sitio' : 'Your recap'}</div><div class="rc-t ${d.per.year ? 'big' : ''}" id="rc-t">${esc(d.per.label + (!d.per.year && d.per.y !== new Date().getFullYear() ? ' ' + d.per.y : ''))}</div><div class="rc-sub">${plural(items.length, 'memory', 'memories')} · ${plural(nPlaces, 'place')}</div></div>`;
     if (!d.open) {
-      const back = items.slice(1, 4).map((x, k) => `<div class="rc-card back" style="--r:${[-9, 9, -4][k]}deg;--x:${[-38, 38, 0][k]}px;--y:${[10, 14, 22][k]}px;--d:${.08 + k * .06}s"><img src="${x.src}" alt=""></div>`).reverse().join('');
+      const back = items.slice(1, 4).map((x, k) => `<div class="rc-card back" style="--r:${[-9, 9, -4][k]}deg;--x:${[-38, 38, 0][k]}px;--y:${[10, 14, 22][k]}px;--d:${.08 + k * .06}s"><img src="${esc(x.src)}" alt=""></div>`).reverse().join('');
       return `<div class="dialog-scrim rc-scrim" data-act="closedialog" style="--el:${d.introAt ? Date.now() - d.introAt : 0}ms"></div>${recapBg(d.per, d.introAt ? Date.now() - d.introAt : 0)}<div class="recap ${d.intro ? 'intro' : ''}" style="--el:${d.introAt ? Date.now() - d.introAt : 0}ms" role="dialog" aria-labelledby="rc-t">${head}
-        <button class="rc-stack" data-act="recapopen" aria-label="Open recap">${back}<div class="rc-card front"><img src="${items[0].src}" alt=""></div></button>
+        <button class="rc-stack" data-act="recapopen" aria-label="Open recap">${back}<div class="rc-card front"><img src="${esc(items[0].src)}" alt=""></div></button>
         ${cap(items[0])}
         <div class="rc-btns"><button class="big-btn sec-btn" data-act="closedialog">Skip</button><button class="big-btn primary-btn" data-act="recapopen">See all ${items.length}</button></div></div>`;
     }
     return `<div class="dialog-scrim rc-scrim" data-act="closedialog" style="--el:${d.introAt ? Date.now() - d.introAt : 0}ms"></div>${recapBg(d.per, d.introAt ? Date.now() - d.introAt : 0)}<div class="recap open" role="dialog" aria-labelledby="rc-t">${head}
-      <div class="rc-strip">${items.map(x => `<div class="rc-slide"><div class="rc-photo"><img src="${x.src}" alt=""></div>${cap(x)}</div>`).join('')}</div>
+      <div class="rc-strip">${items.map(x => `<div class="rc-slide"><div class="rc-photo"><img src="${esc(x.src)}" alt=""></div>${cap(x)}</div>`).join('')}</div>
       ${items.length > 1 ? `<div class="mv-count rc-dots">${items.map((x, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
       ${d.shared ? `<div style="text-align:center;margin-top:-6px">${reportLink('Shared recap from ' + (d.shared.f || 'someone'))}</div>` : ''}${!d.shared ? `<button class="link-btn" style="margin:-4px auto 0;color:rgba(255,255,255,.75)" data-act="recapsend">${ICON.share} Share this recap</button>` : ''}
       <button class="big-btn primary-btn" style="width:100%" data-act="closedialog">Done</button></div>`;
@@ -1684,7 +1684,7 @@ function dialogView() {
     const p = byId(d.id); if (!p) return '';
     return `<div class="dialog-scrim" data-act="closedialog"></div><div class="dialog" role="dialog" aria-labelledby="dlg-t" style="text-align:left">
       <h3 id="dlg-t">Categories for ${esc(p.name)}</h3>
-      <div class="cat-grid" style="margin-top:10px">${CATS.map(c => `<button class="sec-btn ${d.cats.includes(c.id) ? 'on' : ''}" data-act="ecat" data-v="${c.id}" aria-pressed="${d.cats.includes(c.id)}">${ICON.cat[c.id]}${c.name}</button>`).join('')}</div>
+      <div class="cat-grid" style="margin-top:10px">${CATS.map(c => `<button class="sec-btn ${d.cats.includes(c.id) ? 'on' : ''}" data-act="ecat" data-v="${esc(c.id)}" aria-pressed="${d.cats.includes(c.id)}">${ICON.cat[c.id]}${c.name}</button>`).join('')}</div>
       <button class="cat-multi ck ${d.multi || d.cats.length > 1 ? 'on' : ''}" data-act="emulti" role="checkbox" aria-checked="${d.multi || d.cats.length > 1 ? 'true' : 'false'}"><b>${ICON.check}</b>Select multiple</button>
       ${detailChips(d.cats, cuisList(d), 'ecuis')}
       <div class="btn-grid" style="margin-top:16px"><button class="big-btn sec-btn" data-act="closedialog">Cancel</button><button class="big-btn primary-btn" data-act="ecatsave">Save</button></div></div>`;
@@ -1725,15 +1725,15 @@ function dialogView() {
     const p = byId(d.id); if (!p) return '';
     return `<div class="dialog-scrim" data-act="closedialog"></div><div class="dialog" role="dialog" aria-labelledby="dlg-t" style="text-align:left">
       <h3 id="dlg-t">Add ${esc(p.name)} to…</h3>
-      ${myLists().length ? `<div class="settings card" style="max-height:46vh;overflow-y:auto">${myLists().filter(l => !isHidden(l)).concat(myLists().filter(isHidden)).map(l => { const on = l.ids.includes(p.id); return `<button class="set-row" data-act="listtoggle" data-id="${l.id}" style="min-height:54px"><span style="display:flex;align-items:center;gap:10px">${isHidden(l) ? `<span class="lc-lock sm">${ICON.lock}</span>` : `<span style="font-size:20px">${l.emoji}</span>`}<span style="display:flex;flex-direction:column;gap:1px;text-align:left"><span style="font-weight:800">${esc(l.name)}</span>${isHidden(l) ? '<span style="font-size:12px;font-weight:600;color:var(--text-2)">Stays on your map. Friends won’t see it.</span>' : ''}</span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; }).join('')}</div>` : '<p>You don’t have any lists yet.</p>'}
+      ${myLists().length ? `<div class="settings card" style="max-height:46vh;overflow-y:auto">${myLists().filter(l => !isHidden(l)).concat(myLists().filter(isHidden)).map(l => { const on = l.ids.includes(p.id); return `<button class="set-row" data-act="listtoggle" data-id="${esc(l.id)}" style="min-height:54px"><span style="display:flex;align-items:center;gap:10px">${isHidden(l) ? `<span class="lc-lock sm">${ICON.lock}</span>` : `<span style="font-size:20px">${esc(l.emoji)}</span>`}<span style="display:flex;flex-direction:column;gap:1px;text-align:left"><span style="font-weight:800">${esc(l.name)}</span>${isHidden(l) ? '<span style="font-size:12px;font-weight:600;color:var(--text-2)">Stays on your map. Friends won’t see it.</span>' : ''}</span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; }).join('')}</div>` : '<p>You don’t have any lists yet.</p>'}
       ${myGroups().length ? `<div class="section-label" style="margin:12px 0 6px">Group lists</div><div class="settings card" style="max-height:30vh;overflow-y:auto">${myGroups().map(g => { const on = (g.items || []).some(x => gMatch(x, p)); return `<button class="set-row" data-act="grouptoggle" data-id="${esc(g.id)}" style="min-height:54px"><span style="display:flex;align-items:center;gap:10px"><span style="font-size:20px">${esc(g.emoji)}</span><span style="display:flex;flex-direction:column;gap:1px;text-align:left"><span style="font-weight:800">${esc(g.name)}</span><span style="font-size:12px;font-weight:600;color:var(--text-2)">With ${esc((g.members || []).filter(m => m.id !== meId()).map(m => fname(m.name)).join(', ') || 'no one yet')}</span></span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; }).join('')}</div>` : ''}
-      <div class="btn-grid" style="margin-top:12px"><button class="big-btn sec-btn" data-act="newlist" data-id="${p.id}">${ICON.plus}New list</button><button class="big-btn primary-btn" data-act="closedialog">Done</button></div></div>`;
+      <div class="btn-grid" style="margin-top:12px"><button class="big-btn sec-btn" data-act="newlist" data-id="${esc(p.id)}">${ICON.plus}New list</button><button class="big-btn primary-btn" data-act="closedialog">Done</button></div></div>`;
   }
   if (d.type === 'listadd') {
     const l = listOf(d.listId); if (!l) return '';
     const q = (d.q || '').trim().toLowerCase();
     return `<div class="dialog-scrim" data-act="closedialog"></div><div class="dialog" role="dialog" aria-labelledby="dlg-t" style="text-align:left;top:calc(var(--safe-top) + 20px);transform:translateX(-50%)">
-      <h3 id="dlg-t">Add to ${l.emoji} ${esc(l.name)}</h3>
+      <h3 id="dlg-t">Add to ${esc(l.emoji)} ${esc(l.name)}</h3>
       <label class="search card" style="margin:10px 0">${ICON.search}<input type="search" placeholder="Search your places" data-input="listAddQ" value="${esc(d.q || '')}"></label>
       <div id="listaddres">${listAddRows(l, q)}</div>
       <button class="big-btn primary-btn" style="width:100%;margin-top:12px" data-act="closedialog">Done</button></div>`;
@@ -1791,7 +1791,7 @@ function dialogView() {
     const ms = d.ms.map(id => (q.memories || []).find(m => m.id === id)).filter(Boolean);
     return `<div class="dialog-scrim"></div><div class="dialog" role="dialog" aria-labelledby="dlg-t" style="text-align:left">
       <h3 id="dlg-t">${ms.length === 1 ? 'When was this?' : 'When were these?'}</h3><p>We used the date the photo was taken. Change it if you went another time.</p>
-      <div style="display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto">${ms.map(m => { const u = photoUrl(m.id); return `<div class="md-row">${u ? `<img src="${u}" alt="">` : '<span class="md-ph"></span>'}<input class="input card" type="datetime-local" data-memdate="${m.id}" value="${toLocalInput(m.at)}" max="${toLocalInput(Date.now() + 864e5)}"></div>`; }).join('')}</div>
+      <div style="display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto">${ms.map(m => { const u = photoUrl(m.id); return `<div class="md-row">${u ? `<img src="${esc(u)}" alt="">` : '<span class="md-ph"></span>'}<input class="input card" type="datetime-local" data-memdate="${esc(m.id)}" value="${toLocalInput(m.at)}" max="${toLocalInput(Date.now() + 864e5)}"></div>`; }).join('')}</div>
       <button class="big-btn primary-btn" style="width:100%;margin-top:14px" data-act="memdatesave">Save ${ms.length === 1 ? 'memory' : ms.length + ' memories'}</button></div>`;
   }
   if (d.type === 'memtag') {
@@ -1801,7 +1801,7 @@ function dialogView() {
     const qq = (d.q || '').trim().toLowerCase(), shown = mates.filter(f => !qq || (f.first || '').toLowerCase().includes(qq) || (f.name || '').toLowerCase().includes(qq));
     const row = f => { const on = d.sel.includes(f.id); return `<button class="set-row" data-act="memtagpick" data-id="${esc(f.id)}" style="min-height:52px"><span class="fr-who"><span class="avatar fr-av">${f.avatar ? `<img src="${esc(f.avatar)}" alt="">` : esc(((f.first || f.name || '?')[0] || '?').toUpperCase())}</span><span><b>${esc(f.first || f.name)}</b>${f.first ? `<span>${esc(f.name)}</span>` : ''}</span></span><span class="check-box ${on ? 'on' : ''}">${on ? ICON.check : ''}</span></button>`; };
     return `<div class="dialog-scrim"></div><div class="dialog" role="dialog" aria-labelledby="dlg-t" style="text-align:left;top:calc(var(--safe-top) + 16px);transform:translateX(-50%)">
-      ${u0 ? `<div class="mt-thumb"><img src="${u0}" alt="">${d.ms.length > 1 ? `<span>+${d.ms.length - 1}</span>` : ''}</div>` : ''}
+      ${u0 ? `<div class="mt-thumb"><img src="${esc(u0)}" alt="">${d.ms.length > 1 ? `<span>+${d.ms.length - 1}</span>` : ''}</div>` : ''}
       <h3 id="dlg-t" style="margin:0 0 4px">Who were you with?</h3><p style="margin:0 0 10px;font-size:13px">They’ll get ${d.ms.length > 1 ? 'these memories' : 'this memory'} in their recap too, even if they’re not in the photo.</p>
       ${d.sel.length ? `<div class="mt-chips">${d.sel.map(id => `<button class="tagchip" data-act="memtagpick" data-id="${esc(id)}"><span class="avatar fr-av">${esc((firstOf(id, '?')[0] || '?').toUpperCase())}</span>${esc(firstOf(id))} ✕</button>`).join('')}</div>` : ''}
       ${mates.length ? `<label class="search card" style="margin:4px 0 8px">${ICON.search}<input type="search" placeholder="Search friends by name" data-input="memtagQ" value="${esc(d.q || '')}"></label>
@@ -1817,7 +1817,7 @@ function dialogView() {
     const q = byId(d.id); if (!q) return '';
     const all = (q.memories || []).slice().sort((x, y) => y.at - x.at); const k = Math.max(0, all.findIndex(x => x.id === d.m)); const m = all[k]; if (!m) return '';
     return `<div class="dialog-scrim" data-act="closedialog" style="background:rgba(0,0,0,0.9)"></div><div class="mem-view" role="dialog" aria-label="Memory" data-swipedown="1">
-      <div class="mv-strip" data-start="${k}">${all.map(x => { const u = photoUrl(x.id); return `<div class="mv-slide" data-m="${x.id}" data-when="${esc(x.at ? fmtWhen(x.at) : 'No date')}" data-with="${esc(memWith(x).join(','))}">${u ? `<img src="${u}" alt="">` : `<div class="mem-gone" style="height:260px;width:100%">${x.cloud ? 'Loading…' : 'This photo is on another phone'}</div>`}</div>`; }).join('')}</div>
+      <div class="mv-strip" data-start="${k}">${all.map(x => { const u = photoUrl(x.id); return `<div class="mv-slide" data-m="${esc(x.id)}" data-when="${esc(x.at ? fmtWhen(x.at) : 'No date')}" data-with="${esc(memWith(x).join(','))}">${u ? `<img src="${esc(u)}" alt="">` : `<div class="mem-gone" style="height:260px;width:100%">${x.cloud ? 'Loading…' : 'This photo is on another phone'}</div>`}</div>`; }).join('')}</div>
       ${(q.memories || []).length > 1 ? `<button class="mv-thumb ${coverOf(q) === m.id ? 'on' : ''}" data-act="memcover">${coverOf(q) === m.id ? ICON.check + 'Thumbnail' : 'Set as thumbnail'}</button>` : ''}
       ${all.length > 1 ? `<div class="mv-count">${all.map((x, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>` : ''}
       <div class="mem-meta"><div><b>${esc(q.name)}</b><button class="mem-when" ${(q.memories || []).some(x => x.id === m.id) ? 'data-act="memredate"' : 'disabled'}><span class="mw-t">${m.at ? esc(fmtWhen(m.at)) : 'No date'}</span> ${(q.memories || []).some(x => x.id === m.id) ? ICON.pen : ''}</button><div class="mw-people-wrap">${canTagAt(q) && (q.memories || []).some(x => x.id === m.id) ? mwPeople(m) : ''}</div></div>${(q.memories || []).some(x => x.id === m.id) ? `<button class="round sec-btn mv-del" data-act="memdel" aria-label="Delete memory">${ICON.bin}</button>` : ''}</div></div><button class="round sec-btn mv-x" data-act="closedialog" aria-label="Close">${ICON.close}</button>`;
@@ -2136,7 +2136,7 @@ function friendPage(id) {
   if (M.error) return wrap(`<div class="card note">${esc(M.error)}</div>`);
   const cityOfF = p => (M.cities || []).find(c => c.id === p.cityId);
   const row = p => { const top = (p.mems || [])[0], u = top && friendPhoto(id, top.id);
-    return `<button class="set-row fr-spot" data-act="friendspot" data-owner="${esc(id)}" data-pid="${esc(p.id)}">${top ? `<span class="fr-thumb">${u ? `<img src="${u}" alt="">` : '📸'}</span>` : ''}<span style="display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0;flex:1"><b>${esc(p.name)}${recentSpot(p) ? ' <span class="new-pill recent-pill">Recently added</span>' : p.status === 'totry' && agoOf(p) ? ` <span class="new-pill recent-pill">${esc(agoOf(p))}</span>` : ''}</b><span>${esc([catNames(p), p.area].filter(Boolean).join(' · '))}${p.lastMem ? ' · 📸 ' + esc(new Date(p.lastMem).toLocaleDateString(LOC(), { month: 'short', year: 'numeric' })) : p.mem ? ' · 📸' : ''}</span>${p.note ? `<span class="fr-note">“${esc(p.note)}”</span>` : ''}</span>${ICON.chevRight}</button>`; };
+    return `<button class="set-row fr-spot" data-act="friendspot" data-owner="${esc(id)}" data-pid="${esc(p.id)}">${top ? `<span class="fr-thumb">${u ? `<img src="${esc(u)}" alt="">` : '📸'}</span>` : ''}<span style="display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0;flex:1"><b>${esc(p.name)}${recentSpot(p) ? ' <span class="new-pill recent-pill">Recently added</span>' : p.status === 'totry' && agoOf(p) ? ` <span class="new-pill recent-pill">${esc(agoOf(p))}</span>` : ''}</b><span>${esc([catNames(p), p.area].filter(Boolean).join(' · '))}${p.lastMem ? ' · 📸 ' + esc(new Date(p.lastMem).toLocaleDateString(LOC(), { month: 'short', year: 'numeric' })) : p.mem ? ' · 📸' : ''}</span>${p.note ? `<span class="fr-note">“${esc(p.note)}”</span>` : ''}</span>${ICON.chevRight}</button>`; };
   const byRecent = ps => ps.slice().sort((x, y) => (y.lastMem || 0) - (x.lastMem || 0) || (y.addedAt || 0) - (x.addedAt || 0));
   const remove = `<button class="link-btn" style="margin:26px auto 0;color:var(--coral-soft)" data-act="unfriendask" data-id="${esc(id)}">Remove ${esc(who)} as a friend</button>`;
   if (M.locked) return wrap(`<div class="card fr-teaser"><div class="inv-n">${M.spots}</div><div><b>${esc(who)} has ${plural(M.spots, 'spot')}</b><span>Save ${Math.max(0, 5 - spotCount())} more of your own to unlock their full map.</span></div></div>
@@ -2172,7 +2172,7 @@ function friendSheet(f) {
     <div class="meta">${esc([catNames(p), p.cuisine, p.area, f.city && f.city.name, typeof p.lat === 'number' ? fmtDist(dist(p)) : ''].filter(Boolean).join(' · '))}</div>
     ${!isTry && p.price ? `<div class="price-line"><span class="price"><span class="on">${esc(cur.repeat(p.price))}</span><span class="off">${esc(cur.repeat(3 - p.price))}</span></span>${PRICE_WORDS[p.price] || ''}</div>` : ''}
     ${p.note ? `<div class="note card"><b>${esc(who)}:</b> ${esc(p.note)}</div>` : ''}
-    ${(p.mems || []).length ? `<div class="mem"><div class="mem-head"><span>📸 ${esc(who)}’s memories · ${p.mems.length}</span></div><div class="mem-strip">${p.mems.map(m => { const u = friendPhoto(f.owner, m.id); return `<button class="mem-item" ${u ? `data-act="frphoto" data-src="${u}"` : ''}>${u ? `<img src="${u}" alt="">` : '<span class="mem-gone">Loading…</span>'}<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span></button>`; }).join('')}</div></div>`
+    ${(p.mems || []).length ? `<div class="mem"><div class="mem-head"><span>📸 ${esc(who)}’s memories · ${p.mems.length}</span></div><div class="mem-strip">${p.mems.map(m => { const u = friendPhoto(f.owner, m.id); return `<button class="mem-item" ${u ? `data-act="frphoto" data-src="${esc(u)}"` : ''}>${u ? `<img src="${esc(u)}" alt="">` : '<span class="mem-gone">Loading…</span>'}<span class="mem-date">${esc(new Date(m.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }))}</span></button>`; }).join('')}</div></div>`
       : p.mem ? `<div class="fr-mem">📸 ${esc(who)} has ${plural(p.mem, 'memory', 'memories')} here</div>` : ''}
     ${mine ? `<div class="card note" style="margin:12px 0">Already in your ${mine.status === 'spot' ? 'Spots' : 'To try'}.</div>` : `<button class="big-btn coral-btn" style="width:100%;margin:12px 0 8px" data-act="frsave">${ICON.plus}Save to To try</button>`}
     ${typeof p.lat !== 'number' ? '' : ui.tab !== 'home' || ui.page ? mapDirButtons(p, 'frmapone') : dirButtons(p)}
@@ -2717,7 +2717,7 @@ function importPage() {
     <label class="big-btn primary-btn" style="width:100%;margin:12px 0;cursor:pointer">${ICON.plus}Choose Google Maps files<input type="file" accept=".csv,.json,text/csv,application/json" multiple hidden data-import="1"></label>
     ${ui.importMsg ? `<p class="page-sub" style="margin:0 0 10px">${esc(ui.importMsg)}</p>` : ''}
     ${q.length ? `<div class="section-label" style="margin:6px 0 4px">${q.length} to go</div><p class="page-sub" style="font-size:12px;margin:0 0 10px">Tap Add: the place opens in the usual Add screen so you can pick the right match and set its category. Imported places are never added automatically.</p>
-      ${lists.map(ln => `<div class="section-label" style="margin:12px 0 6px">${esc(ln)}</div><div class="settings card">${q.filter(x => x.list === ln).map(x => `<div class="set-row" style="min-height:54px"><span style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:800;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>${x.note ? `<span style="font-size:11px;font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.note)}</span>` : ''}</span><span style="display:flex;gap:6px;flex:none"><button class="pill primary-btn" style="height:36px;padding:0 14px" data-act="importadd" data-id="${x.key}">Add</button><button class="round sec-btn" style="width:36px;height:36px" data-act="importskip" data-id="${x.key}" aria-label="Skip">${ICON.close}</button></span></div>`).join('')}</div>`).join('')}
+      ${lists.map(ln => `<div class="section-label" style="margin:12px 0 6px">${esc(ln)}</div><div class="settings card">${q.filter(x => x.list === ln).map(x => `<div class="set-row" style="min-height:54px"><span style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-weight:800;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>${x.note ? `<span style="font-size:11px;font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.note)}</span>` : ''}</span><span style="display:flex;gap:6px;flex:none"><button class="pill primary-btn" style="height:36px;padding:0 14px" data-act="importadd" data-id="${esc(x.key)}">Add</button><button class="round sec-btn" style="width:36px;height:36px" data-act="importskip" data-id="${esc(x.key)}" aria-label="Skip">${ICON.close}</button></span></div>`).join('')}</div>`).join('')}
       <button class="link-btn" style="margin:14px auto 0;color:var(--text-2)" data-act="importclear">Clear the rest</button>` : ''}
   </div>`;
 }
@@ -2739,7 +2739,7 @@ async function shortListLink(l) {
 async function shareList(l) {
   if (!auth) { flash('Log in to share lists. Your account keeps the link working.'); return; }
   let short; try { short = await shortListLink(l); } catch (e) { flash('Couldn’t create the link: ' + friendly(e)); return; }
-  const url = short, n = l.ids.filter(id => byId(id)).length, text = `${l.emoji} ${l.name} · ${n} ${n === 1 ? 'place' : 'places'} on Sitio`;
+  const url = short, n = l.ids.filter(id => byId(id)).length, text = `${esc(l.emoji)} ${l.name} · ${n} ${n === 1 ? 'place' : 'places'} on Sitio`;
   try { if (navigator.share) { await navigator.share({ title: l.name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + '\n' + url); toast('List link copied', null); } catch (e) { flash(url); }
 }
@@ -2932,7 +2932,7 @@ function whereAmI() {
   if (near) { herePrompt = { city: near }; return tryHerePrompt(); }
   const key = 'sitio.hereSkip.' + me.lat.toFixed(1) + ',' + me.lng.toFixed(1);
   try { if (+localStorage.getItem(key) > Date.now()) return; } catch (e) { }
-  const osm = () => fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=' + me.lat + '&lon=' + me.lng)
+  const osm = () => fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=' + me.lat.toFixed(2) + '&lon=' + me.lng.toFixed(2)) // rounded to ~1 km: enough for the city
     .then(r => r.json()).then(j => {
       const ad = j.address || {}; const greater = /^Greater (.+)$/.exec(ad.state_district || ad.county || '');
       const name = greater ? greater[1] : (ad.city || ad.town || ad.village || ad.municipality || ad.county); if (!name) return;
@@ -3384,6 +3384,8 @@ function friendly(e) {
   if (/already registered|already exists/i.test(m)) return 'There’s already an account with that email. Log in instead.';
   if (/not confirmed/i.test(m)) return 'Confirm your email first (check your inbox), then log in.';
   if (/failed to fetch|network|load failed/i.test(m)) return 'No connection. Check your internet and try again.';
+  // Database errors stay hidden; only messages written for people (our own rules raise these with code P0001) are shown
+  if (e && typeof e.code === 'string' && e.code !== 'P0001' && /^([0-9A-Z]{5}|PGRST\d+)$/.test(e.code)) return 'Something went wrong. Try again.';
   return m || 'Something went wrong. Try again.';
 }
 const tAt = p => p.updatedAt || p.addedAt || 0;

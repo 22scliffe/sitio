@@ -1,0 +1,42 @@
+# Nightly backup of Sitio's database, encrypted, kept for 14 days as a download on GitHub (Actions → Nightly database backup).
+# This repo is public (needed for free GitHub Pages), so backups are encrypted with a 24+ character passphrase before upload.
+# Memory photos are files in Supabase Storage and are not in this backup (their records are in your data).
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL    the "Session pooler" connection string from Supabase (Connect button), with your database password in it
+#   BACKUP_PASSPHRASE  a long password you keep safe (in your password manager); you need it to open a backup
+# To restore: download, then  gpg -d sitio-DATE.sql.gz.gpg | gunzip > sitio.sql
+name: Nightly database backup
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install the Postgres 17 tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump and encrypt
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL" && test ${#PASS} -ge 24 || { echo "Add the SUPABASE_DB_URL and BACKUP_PASSPHRASE (24+ characters) secrets first"; exit 1; }
+          f="sitio-$(date -u +%F).sql.gz"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --no-owner --no-privileges --schema=public --schema=auth | gzip -9 > "$f"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "$f.gpg" "$f"
+          shred -u "$f"
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sitio-backup
+          path: '*.gpg'
+          retention-days: 14
